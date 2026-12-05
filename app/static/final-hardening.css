@@ -1,1 +1,103 @@
 :root{--surface:#0a0a0a;--silver:#9ba9b5;--electric:#40aaff;--safe:#42e89a;--critical:#ff4c65}html,body{max-width:100%;overflow-x:clip}body{background:var(--surface)}.workspace,.nx-main,.table-wrap,.kpi-card,.analytics-card{min-width:0}.nx-main{padding:clamp(12px,2vw,28px)}.kpi-grid,.analytics-grid,.tables-grid,.action-grid{gap:clamp(10px,1.2vw,18px)}.kpi-card{overflow:hidden}.kpi-value{overflow-wrap:anywhere}.table-wrap{max-width:100%;overflow-x:auto}.info-page{max-width:1100px;margin:auto}.info-page h1{font-size:clamp(24px,3vw,36px)}.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin:20px 0}.info-grid article{padding:20px;background:#101820;border:1px solid #52616d;border-radius:12px}.info-grid h2{font-size:17px;color:#dcefff}.info-grid p{line-height:1.7}.info-page a{color:#65bdff}.side-nav a:focus-visible,.info-page a:focus-visible{outline:2px solid var(--electric);outline-offset:3px}@media(max-width:680px){.sidebar{overflow-x:auto;max-width:100vw}.side-nav{flex-shrink:0}.topbar{min-width:0}.top-actions{gap:6px;flex-wrap:wrap}.info-grid article{padding:15px}}
+.soc-icon {
+    display: block;
+    object-fit: contain;
+    flex: none;
+}
+
+.side-nav .soc-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.metric-row {
+    display: grid;
+    grid-template-columns: 5em minmax(0, 1fr) 3ch;
+    gap: .65rem;
+    align-items: center;
+    margin-block: .5rem;
+    font-size: .8rem;
+}
+
+.metric-row b {
+    text-align: end;
+}
+
+.metric {
+    --metric-color: #40aaff;
+    width: 100%;
+    height: .7rem;
+    appearance: none;
+}
+
+.metric::-webkit-meter-bar {
+    background: #202a34;
+    border: 0;
+    border-radius: 4px;
+}
+
+.metric::-webkit-meter-optimum-value {
+    background: var(--metric-color);
+    border-radius: 4px;
+}
+
+.metric::-moz-meter-bar {
+    background: var(--metric-color);
+}
+
+.status-completed { --metric-color: #42e89a; }
+.status-rejected, .status-failed, .severity-critical { --metric-color: #ff4c65; }
+.status-pending, .severity-high { --metric-color: #ff9b34; }
+.severity-medium { --metric-color: #e1b522; }
+.severity-info { --metric-color: #98a8b8; }
+
+.defensive-card, .action-card {
+    display: grid;
+    align-items: center;
+}
+
+.defensive-card small {
+    display: block;
+}
+
+.kpi-head, .soc-footer {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.soc-footer {
+    justify-content: space-between;
+}
+
+@media (max-width: 760px) {
+    .sidebar {
+        display: block !important;
+    }
+
+    .sidebar .side-nav {
+        grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)) !important;
+    }
+
+    .sidebar .side-nav a {
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+        text-align: center;
+    }
+
+    .sidebar .side-nav a span {
+        display: block !important;
+        font-size: .7rem;
+    }
+}
+
+.sidebar .side-nav a span {
+    display: block !important;
+}
+
+@media (max-width: 760px) {
+    .sidebar .side-nav a:nth-child(n+4) {
+        display: flex;
+    }
+}

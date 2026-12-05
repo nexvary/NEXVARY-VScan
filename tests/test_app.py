@@ -77,3 +77,40 @@ def test_secret_indicators_redact_values():
 def test_mixed_content_detection():
     urls=mixed_content_urls('https://example.com','<script src="http://cdn.example.net/a.js"></script>')
     assert urls==['http://cdn.example.net/a.js']
+
+
+def test_dashboard_risk_uses_latest_confirmed_findings():
+    from app.db import db_session, engine, SessionLocal
+    from app.models import ScanRequest, Target
+
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with SessionLocal(bind=connection) as db, TestClient(app) as browser:
+            target = Target(name="Risk regression", url="https://example.com", owner="QA")
+            older = ScanRequest(target=target, status="completed", requested_by="admin")
+            latest = ScanRequest(target=target, status="completed", requested_by="admin")
+            failed = ScanRequest(target=target, status="failed", requested_by="admin")
+            for scan, severity, confirmed in (
+                (older, "Critical", True),
+                (latest, "High", True),
+                (latest, "Medium", False),
+                (failed, "Low", True),
+            ):
+                scan.findings.append(Finding(
+                    severity=severity, title=severity, detail="Evidence",
+                    remediation="Review", confirmed=confirmed,
+                ))
+            db.add_all([older, latest, failed])
+            db.commit()
+
+            app.dependency_overrides[db_session] = lambda: db
+            try:
+                browser.post("/login", data={"username": "admin", "password": "ChangeMe123!"})
+                html = browser.get("/").text
+                assert 'aria-label="High" min="0" max="1" value="1"' in html
+                for severity in ("Critical", "Medium", "Low"):
+                    assert f'aria-label="{severity}" min="0" max="1" value="0"' in html
+                assert 'aria-label="Failed" min="0" max="3" value="1"' in html
+            finally:
+                del app.dependency_overrides[db_session]
+                transaction.rollback()

@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 from .asset_intelligence import compare_findings, surface_summary, technology_inventory
@@ -17,23 +17,24 @@ from .config import (
     PRODUCTION_MODE, SECURE_COOKIES,
 )
 from .db import Base, SessionLocal, db_session, engine
-from .models import AuditLog, ScanRequest, Target, User
+from .models import AuditLog, Finding, ScanRequest, Target, User
 from .portfolio_intelligence import portfolio_summary, score_band
 from .quality_intelligence import assessment_quality, remediation_queue
 from .release_guard import assert_production_ready, release_guard
-from .risk_engine import risk_summary
+from .risk_engine import SEVERITY_WEIGHT, risk_summary
 from .sarif_export import build_sarif
 from .scanner import safe_scan
 from .security import hash_password, is_public_host, normalize_target, verify_password
 
-Base.metadata.create_all(engine)
 RELEASE_STATUS = release_guard(
     production_mode=PRODUCTION_MODE,
     admin_password=ADMIN_PASSWORD,
     session_secret=SESSION_SECRET,
     secure_cookies=SECURE_COOKIES,
+    allow_private_test_targets=ALLOW_PRIVATE_TEST_TARGETS,
 )
 assert_production_ready(RELEASE_STATUS)
+Base.metadata.create_all(engine)
 
 app=FastAPI(title="NEXVARY VScan",version=VERSION)
 app.add_middleware(SessionMiddleware,secret_key=SESSION_SECRET,https_only=SECURE_COOKIES,same_site="lax")
@@ -84,7 +85,7 @@ def _assessment_context(db:Session,scan:ScanRequest)->dict:
 
 def _portfolio_context(db:Session):
     targets=db.scalars(select(Target).order_by(Target.created_at.desc())).all()
-    scans=db.scalars(select(ScanRequest).order_by(ScanRequest.created_at.desc())).all()
+    scans=db.scalars(select(ScanRequest).order_by(ScanRequest.id.desc())).all()
     latest_by_target={}
     for scan in scans:
         if scan.status=="completed" and scan.target_id not in latest_by_target:
@@ -121,10 +122,22 @@ def logout(request:Request): request.session.clear(); return RedirectResponse("/
 @app.get("/",response_class=HTMLResponse)
 def dashboard(request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     targets,scans,portfolio,latest_by_target=_portfolio_context(db)
-    counts={k:0 for k in ["pending","approved","running","completed","rejected"]}
-    for s in scans: counts[s.status]=counts.get(s.status,0)+1
+    latest_scan_ids = [scan.id for scan in latest_by_target.values()]
+    severity_counts = dict(db.execute(
+        select(Finding.severity, func.count())
+        .where(Finding.scan_request_id.in_(latest_scan_ids), Finding.confirmed.is_(True))
+        .group_by(Finding.severity)
+    ).all())
+    statuses = ("completed", "approved", "running", "pending", "rejected", "failed")
+    counts = {status: portfolio["status_counts"].get(status, 0) for status in statuses}
+    other = portfolio["assessments_total"] - sum(counts.values())
+    if other:
+        counts["other"] = other
     return templates.TemplateResponse("dashboard.html",{
-        "request":request,"targets":targets,"scans":scans,"counts":counts,
+        "request":request,"targets":targets,
+        "scans":sorted(scans, key=lambda scan: (scan.created_at, scan.id), reverse=True),
+        "counts":counts,
+        "severity_counts": {name: severity_counts.get(name, 0) for name in SEVERITY_WEIGHT},
         "portfolio":portfolio,"portfolio_band":score_band(portfolio["current_portfolio_score"]),
         "latest_by_target":latest_by_target,"release_status":RELEASE_STATUS,
         "user":user,"version":VERSION,"notice":request.query_params.get("notice"),"error":request.query_params.get("error")

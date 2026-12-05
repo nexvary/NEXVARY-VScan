@@ -41,3 +41,16 @@ def test_release_guard_accepts_hardened_production():
     status=release_guard(production_mode=True,admin_password='A-unique-admin-secret-value',session_secret='x'*48,secure_cookies=True)
     assert status['ready'] and status['status']=='ready'
     assert_production_ready(status)
+
+
+def test_release_guard_blocks_private_test_targets_in_production():
+    status = release_guard(
+        production_mode=True,
+        admin_password="A-unique-admin-secret-value",
+        session_secret="x" * 48,
+        secure_cookies=True,
+        allow_private_test_targets=True,
+    )
+    assert status["issues"] == ["private_test_targets_enabled"]
+    with pytest.raises(RuntimeError, match="private_test_targets_enabled"):
+        assert_production_ready(status)
