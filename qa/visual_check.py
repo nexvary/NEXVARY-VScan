@@ -54,6 +54,11 @@ def main():
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.goto(options.url + "/login")
+                    page.keyboard.press("Tab")
+                    assert page.locator("[name=language_choice]").evaluate("(el) => el === document.activeElement")
+                    assert page.locator("[name=language_choice]").evaluate(
+                        "(el) => getComputedStyle(el).outlineStyle !== 'none'"
+                    )
                     page.locator('[name=language_choice]').select_option(locale)
                     page.locator('[name=theme_choice]').select_option(theme)
                     page.locator('form[action="/appearance"] button').click()

@@ -21,4 +21,8 @@ def theme(request: Request) -> str:
 def translate(request: Request, message: str) -> str:
     if language(request) == "en":
         return message
+    if message.startswith("The scanner could not fetch this endpoint:"):
+        return "تعذر على المحرك جلب نقطة النهاية."
+    if message.startswith("Client-side JavaScript contains a pattern resembling "):
+        return "رصد المحرك نمطًا قد يشير إلى سر في JavaScript لدى العميل. يلزم تأكيد المحلل."
     return CATALOG.get(message.casefold(), message)

@@ -18,3 +18,5 @@ The local SVGs in `app/static/assets/icons/` are unmodified Microsoft Fluent Emo
 | users.svg | Busts in silhouette |
 | search.svg | Magnifying glass tilted left |
 | audit.svg | Scroll |
+
+The sign-in page reuses the local Satellite antenna SVG from this inventory as its assessment illustration.

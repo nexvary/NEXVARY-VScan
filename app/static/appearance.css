@@ -147,3 +147,15 @@ html, body, body.login-body, body.report-body, body .workspace {
     .report :is(h1, h2, h3) { break-after: avoid; }
     .report .no-print { display: none !important; }
 }
+
+.login-assessment-visual {
+    display: grid;
+    place-items: center;
+    min-block-size: 112px;
+}
+
+.login-assessment-visual .soc-icon {
+    inline-size: 112px;
+    block-size: 112px;
+    filter: drop-shadow(0 10px 24px #117bba55);
+}

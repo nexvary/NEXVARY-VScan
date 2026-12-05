@@ -29,3 +29,10 @@
 - Added the Stage 2500 engine study and feature evidence matrix. No new assessment engines were integrated. Version remains 1.7.5 while the security and deployment gates listed in FEATURE-PARITY.md are reviewed.
 - Follow-up: verified previous-image upgrade and rollback with persistent data. Pinned the updated Caddy image, added installer/lifecycle checks to the Ubuntu CI job, and ensured SQLite restore invalidates historical browser sessions.
 - Follow-up review found historical cookie values in scanner evidence. Current collection stores only attribute names, and HTML/JSON views redact existing evidence at read time. Added Arabic report translations for built-in finding prose while preserving source evidence.
+
+## Stage 2000 acceptance follow-up
+
+- Added a standalone offline sanitization operation that produces a new SQLite copy, drops sessions and removes known historical cookie and client-side secret evidence. Original backups remain unchanged.
+- Added HSTS, a public HTTPS staging acceptance command and Compose-level checks for internal DNS, loopback, metadata and out-of-scope lookups.
+- Localized dynamic scanner diagnoses and replaced the sign-in CSS radar with the existing licensed multicolor antenna asset. Added a visible keyboard-focus regression to the populated browser sweep.
+- Track production verification and the RC decision in RELEASE-CHECKLIST.md. The existing engine review remains the basis for Stage 2500.

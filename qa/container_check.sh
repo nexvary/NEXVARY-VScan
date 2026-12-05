@@ -21,6 +21,22 @@ curl --noproxy localhost --cacert "$qa_dir/root.crt" -fsS https://localhost:3443
 curl --noproxy localhost --cacert "$qa_dir/root.crt" -fsS -D "$qa_dir/login-headers" -o /dev/null https://localhost:3443/login
 grep -Ei '^set-cookie: __Host-vscan-session=.*httponly.*secure' "$qa_dir/login-headers" >/dev/null
 
+grep -Ei '^strict-transport-security: max-age=31536000' "$qa_dir/login-headers" >/dev/null
+
+docker compose exec -T vscan python - <<'PYTHON'
+from app.outbound import get, in_scope
+
+assert not in_scope("https://approved.example.test/outside", "https://approved.example.test/allowed")
+for host in ("https", "127.0.0.1", "169.254.169.254"):
+    url = f"http://{host}/"
+    try:
+        get(url, url, user_agent="VScan container QA")
+    except ValueError as exc:
+        assert "non-public address" in str(exc), str(exc)
+    else:
+        raise AssertionError("Private destination was not denied")
+PYTHON
+
 docker compose exec -T vscan python - <<'PY'
 import sqlite3
 with sqlite3.connect("/data/vscan.db") as db:

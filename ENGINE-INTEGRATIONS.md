@@ -17,3 +17,5 @@ Stage 2000 integration study, 2026-12-05. Versions and SPDX IDs below come from 
 | [Dependency-Track 5.2.2](https://github.com/DependencyTrack/dependency-track/releases/tag/5.2.2) | Apache-2.0 | Optional CycloneDX service integration through API credentials scoped to approved projects. Local policy remains authoritative. | High as a self-hosted service. JVM, storage and advisory data. |
 
 After Stage 2000 acceptance, start with offline Spectral and OSV input workflows. Qualify one engine at a time using pinned test fixtures, license and advisory checks, measured CPU/memory limits, timeouts, isolated storage and cancellation. Require the orchestration layer to validate authorization before an adapter runs and the network boundary to enforce the same decision independently.
+
+The [release acceptance checklist](RELEASE-CHECKLIST.md) records the pending prerequisite for activating adapter implementation.

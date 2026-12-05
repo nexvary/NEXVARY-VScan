@@ -80,3 +80,32 @@ def test_cookie_evidence_never_exposes_cookie_or_attribute_values():
     assert visible_finding_evidence(finding) == expected
     finding.evidence = expected
     assert visible_finding_evidence(finding) == expected
+
+
+def test_sanitized_copy_drops_historical_values_and_preserves_source(tmp_path):
+    source = tmp_path / "original.db"
+    destination = tmp_path / "sanitized.db"
+    with sqlite3.connect(source) as database:
+        database.execute("CREATE TABLE scan_requests (id INTEGER PRIMARY KEY)")
+        database.execute("CREATE TABLE login_sessions (token_hash TEXT)")
+        database.execute("CREATE TABLE findings (id INTEGER PRIMARY KEY, title TEXT, category TEXT, evidence TEXT)")
+        database.executemany("INSERT INTO findings VALUES (?, ?, ?, ?)", [
+            (1, "Cookie missing Secure attribute", "Session", "cookie=historical-cookie-value; HttpOnly"),
+            (2, "Potential client-side secret indicator", "Client-Side Exposure", "historical-secret-value"),
+            (3, "Other", "Web Security", "Retain ordinary evidence"),
+        ])
+        database.execute("INSERT INTO login_sessions VALUES ('historical-session-value')")
+    original = source.read_bytes()
+    copy_database(source, destination, sanitize_history=True, revoke_sessions=True)
+    assert source.read_bytes() == original
+    assert b"historical-cookie-value" not in destination.read_bytes()
+    assert b"historical-secret-value" not in destination.read_bytes()
+    assert b"historical-session-value" not in destination.read_bytes()
+    with sqlite3.connect(destination) as database:
+        assert database.execute("SELECT evidence FROM findings ORDER BY id").fetchall() == [
+            ("Set-Cookie attributes: httponly",),
+            ("Historical secret evidence removed",),
+            ("Retain ordinary evidence",),
+        ]
+    with pytest.raises(FileExistsError):
+        copy_database(source, destination, sanitize_history=True)
