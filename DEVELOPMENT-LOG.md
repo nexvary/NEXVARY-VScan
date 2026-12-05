@@ -18,3 +18,12 @@
 - Tested: production startup fails when private test targets are enabled, before database initialization.
 - Pending for the Stage 2000 exit gate: end-to-end hardening of outbound traffic, CSRF and session controls, reproducible Docker installation/upgrade/rollback, complete Arabic RTL and light theme, visual checks with populated data across all routes, deployment qualification and dependency review. Tenant isolation and subsequent milestone capabilities also remain open.
 - Version remains 1.7.5. See the test and visual QA reports for the checks covered by this increment.
+
+## Stage 2000 completion increment — 2026-12-05
+
+- Continued on the existing Stage 2000 branch and confirmed PR #10 and draft PR #11 remain in PR #12's ancestry. The draft remains the review surface.
+- Unified outbound verification and assessment through a direct, address-pinned transport with verified TLS hostname, approved scheme/host/port/path, private and metadata address rejection, bounded reads and manual redirect handling. The scanner claims each eligible approval atomically.
+- Added form CSRF protection and expiring, database-backed login sessions with logout revocation and legacy default-password rotation in production. Shared data within this single-instance deployment remains a Stage 2000 security review item.
+- Added persistent Arabic/English presentation, light and dark themes, six additional local MIT icons, and an isolated populated browser QA matrix. Evidence is displayed in its original language.
+- Built a Docker/Compose HTTPS deployment and exercised restart persistence and SQLite backup/restore. Resolved the Python advisory findings observed by pip-audit.
+- Added the Stage 2500 engine study and feature evidence matrix. No new assessment engines were integrated. Version remains 1.7.5 while the security and deployment gates listed in FEATURE-PARITY.md are reviewed.

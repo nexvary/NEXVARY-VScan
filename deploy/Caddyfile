@@ -1,0 +1,3 @@
+{$VSCAN_HOSTNAME} {
+    reverse_proxy vscan:8000
+}

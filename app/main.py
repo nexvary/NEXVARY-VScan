@@ -2,29 +2,33 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 import hmac
-from urllib.parse import quote, urlparse
-import httpx
+from urllib.parse import quote
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
+from . import outbound
 from .asset_intelligence import compare_findings, surface_summary, technology_inventory
+from .browser_security import (
+    SESSION_SECONDS, csrf_token, login_session, revoke_session, start_session, validate_csrf,
+)
 from .config import (
     VERSION, ADMIN_PASSWORD, SESSION_SECRET, ALLOW_PRIVATE_TEST_TARGETS,
     PRODUCTION_MODE, SECURE_COOKIES,
 )
 from .db import Base, SessionLocal, db_session, engine
-from .models import AuditLog, Finding, ScanRequest, Target, User
+from .models import AuditLog, Finding, LoginSession, ScanRequest, Target, User
 from .portfolio_intelligence import portfolio_summary, score_band
+from .presentation import language, theme, translate
 from .quality_intelligence import assessment_quality, remediation_queue
 from .release_guard import assert_production_ready, release_guard
 from .risk_engine import SEVERITY_WEIGHT, risk_summary
 from .sarif_export import build_sarif
-from .scanner import safe_scan
-from .security import hash_password, is_public_host, normalize_target, verify_password
+from .scanner import AssessmentDenied, safe_scan
+from .security import hash_password, normalize_target, verify_password
 
 RELEASE_STATUS = release_guard(
     production_mode=PRODUCTION_MODE,
@@ -36,21 +40,30 @@ RELEASE_STATUS = release_guard(
 assert_production_ready(RELEASE_STATUS)
 Base.metadata.create_all(engine)
 
-app=FastAPI(title="NEXVARY VScan",version=VERSION)
-app.add_middleware(SessionMiddleware,secret_key=SESSION_SECRET,https_only=SECURE_COOKIES,same_site="lax")
+app=FastAPI(title="NEXVARY VScan",version=VERSION,dependencies=[Depends(validate_csrf)])
+app.add_middleware(SessionMiddleware,secret_key=SESSION_SECRET,https_only=SECURE_COOKIES,same_site="lax",max_age=SESSION_SECONDS,
+                   session_cookie="__Host-vscan-session" if SECURE_COOKIES else "session")
 app.mount("/static",StaticFiles(directory="app/static"),name="static")
 templates=Jinja2Templates(directory="app/templates")
+templates.env.globals.update(csrf_token=csrf_token, language=language, theme=theme, tr=translate)
+DUMMY_PASSWORD_HASH = hash_password("dummy", salt="unknown-account")
 
 def ensure_admin():
-    db=SessionLocal()
-    try:
-        if not db.scalar(select(User).where(User.username=="admin")):
-            db.add(User(username="admin",password_hash=hash_password(ADMIN_PASSWORD),role="admin")); db.commit()
-    finally: db.close()
+    with SessionLocal.begin() as db:
+        admin = db.scalar(select(User).where(User.username == "admin"))
+        if admin is None:
+            db.add(User(username="admin", password_hash=hash_password(ADMIN_PASSWORD), role="admin"))
+        elif PRODUCTION_MODE and verify_password("ChangeMe123!", admin.password_hash):
+            # Replace the historical development password during a production upgrade.
+            admin.password_hash = hash_password(ADMIN_PASSWORD)
+            db.execute(delete(LoginSession).where(LoginSession.user_id == admin.id))
+            db.add(AuditLog(actor="system", action="admin.legacy_password_rotated"))
+
 ensure_admin()
 
 def current_user(request:Request,db:Session=Depends(db_session)):
-    uid=request.session.get("user_id"); user=db.get(User,uid) if uid else None
+    record = login_session(request, db)
+    user = db.get(User, record.user_id) if record else None
     if not user or not user.active: raise HTTPException(401,"Authentication required")
     return user
 
@@ -95,29 +108,59 @@ def _portfolio_context(db:Session):
 @app.exception_handler(HTTPException)
 async def http_error(request:Request,exc:HTTPException):
     if exc.status_code==401 and request.url.path not in {"/login","/health"}: return RedirectResponse("/login",303)
-    return JSONResponse({"detail":exc.detail},status_code=exc.status_code)
+    return JSONResponse({"detail": translate(request, exc.detail) if isinstance(exc.detail, str) else exc.detail}, status_code=exc.status_code)
+
+@app.post("/appearance")
+def appearance(language_choice: str = Form(...), theme_choice: str = Form(...),
+               return_to: str = Form("/")):
+    path = return_to if return_to.startswith("/") and not return_to.startswith("//") else "/"
+    if any(character in path for character in "\\?%#") or any(ord(c) < 32 for c in path):
+        path = "/"
+    response = RedirectResponse(path, 303)
+    options = dict(max_age=365 * 24 * 60 * 60, secure=SECURE_COOKIES, httponly=True, samesite="lax")
+    response.set_cookie("vscan_language", "ar" if language_choice == "ar" else "en", **options)
+    response.set_cookie("vscan_theme", "light" if theme_choice == "light" else "dark", **options)
+    return response
+
 
 @app.get("/about-system",response_class=HTMLResponse)
 def about_system(request:Request,user:User=Depends(current_user)):
-    return templates.TemplateResponse("about_system.html",{"request":request,"user":user,"version":VERSION})
+    return templates.TemplateResponse(request, "about_system.html", {"request":request,"user":user,"version":VERSION})
 
 @app.get("/about-developer",response_class=HTMLResponse)
 def about_developer(request:Request,user:User=Depends(current_user)):
-    return templates.TemplateResponse("about_developer.html",{"request":request,"user":user,"version":VERSION})
+    return templates.TemplateResponse(request, "about_developer.html", {"request":request,"user":user,"version":VERSION})
 
 @app.get("/login",response_class=HTMLResponse)
-def login_page(request:Request):
-    if request.session.get("user_id"): return RedirectResponse("/",303)
-    return templates.TemplateResponse("login.html",{"request":request,"error":None,"version":VERSION})
+def login_page(request: Request, db: Session = Depends(db_session)):
+    record = login_session(request, db)
+    user = db.get(User, record.user_id) if record else None
+    if user and user.active:
+        return RedirectResponse("/", 303)
+    if request.session.get("login_token"):
+        revoke_session(request, db)
+        db.commit()
+    return templates.TemplateResponse(request, "login.html", {"request":request,"error":None,"version":VERSION})
 
 @app.post("/login")
 def login(request:Request,username:str=Form(...),password:str=Form(...),db:Session=Depends(db_session)):
-    user=db.scalar(select(User).where(User.username==username.strip()))
-    if not user or not verify_password(password,user.password_hash): return templates.TemplateResponse("login.html",{"request":request,"error":"Invalid username or password","version":VERSION},status_code=401)
-    request.session["user_id"]=user.id; audit(db,user.username,"login"); db.commit(); return RedirectResponse("/",303)
+    user = db.scalar(select(User).where(User.username == username.strip()))
+    candidate = user.password_hash if user else DUMMY_PASSWORD_HASH
+    valid = len(password) <= 1024 and verify_password(password, candidate)
+    if not valid or not user or not user.active:
+        return templates.TemplateResponse(request, "login.html", {
+            "request": request, "error": "Invalid username or password", "version": VERSION,
+        }, status_code=401)
+    start_session(request, db, user.id)
+    audit(db, user.username, "login")
+    db.commit()
+    return RedirectResponse("/", 303)
 
 @app.post("/logout")
-def logout(request:Request): request.session.clear(); return RedirectResponse("/login",303)
+def logout(request: Request, db: Session = Depends(db_session)):
+    revoke_session(request, db)
+    db.commit()
+    return RedirectResponse("/login", 303)
 
 @app.get("/",response_class=HTMLResponse)
 def dashboard(request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
@@ -133,7 +176,7 @@ def dashboard(request:Request,db:Session=Depends(db_session),user:User=Depends(c
     other = portfolio["assessments_total"] - sum(counts.values())
     if other:
         counts["other"] = other
-    return templates.TemplateResponse("dashboard.html",{
+    return templates.TemplateResponse(request, "dashboard.html", {
         "request":request,"targets":targets,
         "scans":sorted(scans, key=lambda scan: (scan.created_at, scan.id), reverse=True),
         "counts":counts,
@@ -146,19 +189,19 @@ def dashboard(request:Request,db:Session=Depends(db_session),user:User=Depends(c
 @app.get("/targets",response_class=HTMLResponse)
 def targets_page(request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     targets,scans,portfolio,latest_by_target=_portfolio_context(db)
-    return templates.TemplateResponse("targets.html",{"request":request,"targets":targets,"portfolio":portfolio,"latest_by_target":latest_by_target,"user":user,"version":VERSION})
+    return templates.TemplateResponse(request, "targets.html", {"request":request,"targets":targets,"portfolio":portfolio,"latest_by_target":latest_by_target,"user":user,"version":VERSION})
 
 @app.get("/scan-center",response_class=HTMLResponse)
 def scan_center(request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     scans=db.scalars(select(ScanRequest).order_by(ScanRequest.created_at.desc())).all()
     counts={k:0 for k in ["pending","approved","running","completed","rejected"]}
     for s in scans: counts[s.status]=counts.get(s.status,0)+1
-    return templates.TemplateResponse("scan_center.html",{"request":request,"scans":scans,"counts":counts,"user":user,"version":VERSION})
+    return templates.TemplateResponse(request, "scan_center.html", {"request":request,"scans":scans,"counts":counts,"user":user,"version":VERSION})
 
 @app.get("/reports",response_class=HTMLResponse)
 def reports_page(request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     scans=db.scalars(select(ScanRequest).where(ScanRequest.status=="completed").order_by(ScanRequest.created_at.desc())).all()
-    return templates.TemplateResponse("reports.html",{"request":request,"scans":scans,"user":user,"version":VERSION})
+    return templates.TemplateResponse(request, "reports.html", {"request":request,"scans":scans,"user":user,"version":VERSION})
 
 @app.get("/portfolio.json")
 def portfolio_export(db:Session=Depends(db_session),user:User=Depends(current_user)):
@@ -173,20 +216,27 @@ def portfolio_export(db:Session=Depends(db_session),user:User=Depends(current_us
 def create_target(name:str=Form(...),url:str=Form(...),owner:str=Form(...),db:Session=Depends(db_session),user:User=Depends(current_user)):
     try: normalized=normalize_target(url)
     except ValueError as exc: raise HTTPException(400,str(exc))
+    if not outbound.in_scope(normalized, normalized):
+        raise HTTPException(400, "Invalid target origin or path")
     target=Target(name=name.strip(),url=normalized,owner=owner.strip()); db.add(target); audit(db,user.username,"target.created",normalized); db.commit(); return RedirectResponse("/targets",303)
 
 @app.post("/targets/{target_id}/verify")
 def verify_target(target_id:int,db:Session=Depends(db_session),user:User=Depends(current_user)):
     target=db.get(Target,target_id)
     if not target: raise HTTPException(404,"Target not found")
-    verification_url=target.url+"/.well-known/nexvary-verification.txt"; host=urlparse(target.url).hostname or ""
-    if not (ALLOW_PRIVATE_TEST_TARGETS or is_public_host(host)): return RedirectResponse(f"/targets?error={quote('Verification host is not publicly routable.')}",303)
-    ok=False
+    verification_url = target.url + "/.well-known/nexvary-verification.txt"
+    ok = False
     try:
-        with httpx.Client(timeout=8,follow_redirects=False,headers={"User-Agent":f"NEXVARY-VScan/{VERSION} Ownership-Verification"}) as client: r=client.get(verification_url)
-        ok=r.status_code==200 and hmac.compare_digest(r.text.strip(),target.verification_token)
-    except Exception: pass
-    if not ok: return RedirectResponse(f"/targets?error={quote('Ownership verification failed. Publish the exact token at '+verification_url+' and try again.')}",303)
+        response = outbound.get(
+            verification_url, target.url, user_agent=f"NEXVARY-VScan/{VERSION} Ownership-Verification",
+            allow_loopback=ALLOW_PRIVATE_TEST_TARGETS,
+        )
+        ok = response.status_code == 200 and hmac.compare_digest(
+            response.content.strip(), target.verification_token.encode("ascii")
+        )
+    except Exception:
+        pass
+    if not ok: return RedirectResponse(f"/targets?error={quote('Ownership verification failed')}",303)
     target.verified=True; target.verified_at=datetime.utcnow(); audit(db,user.username,"target.verified",target.url); db.commit(); return RedirectResponse(f"/targets?notice={quote('Ownership verified successfully.')}",303)
 
 @app.post("/targets/{target_id}/request-scan")
@@ -194,45 +244,64 @@ def request_scan(target_id:int,db:Session=Depends(db_session),user:User=Depends(
     target=db.get(Target,target_id)
     if not target: raise HTTPException(404,"Target not found")
     if not target.verified: raise HTTPException(403,"Target ownership must be verified before scan request")
-    db.add(ScanRequest(target_id=target_id,requested_by=user.username,status="pending")); audit(db,user.username,"scan.requested",target.url); db.commit(); return RedirectResponse("/admin",303)
+    db.add(ScanRequest(target_id=target_id,requested_by=user.username,status="pending")); audit(db,user.username,"scan.requested",target.url); db.commit(); return RedirectResponse("/scan-center",303)
 
 @app.get("/admin",response_class=HTMLResponse)
 def admin(request:Request,db:Session=Depends(db_session),user:User=Depends(require_admin)):
-    scans=db.scalars(select(ScanRequest).order_by(ScanRequest.created_at.desc())).all(); logs=db.scalars(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(40)).all(); return templates.TemplateResponse("admin.html",{"request":request,"scans":scans,"logs":logs,"user":user,"version":VERSION})
+    scans=db.scalars(select(ScanRequest).order_by(ScanRequest.created_at.desc())).all(); logs=db.scalars(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(40)).all(); return templates.TemplateResponse(request, "admin.html", {"request":request,"scans":scans,"logs":logs,"user":user,"version":VERSION})
+
+def _decide_scan(db: Session, scan_id: int, status: str, actor: str, note: str) -> RedirectResponse:
+    filters = [ScanRequest.id == scan_id, ScanRequest.status == "pending"]
+    if status == "approved":
+        filters.append(ScanRequest.target.has(Target.verified.is_(True)))
+    result = db.execute(update(ScanRequest).where(*filters).values(
+        status=status, approved_by=actor, approval_note=note.strip(), approved_at=datetime.utcnow(),
+    ))
+    if result.rowcount != 1:
+        scan = db.get(ScanRequest, scan_id)
+        if status == "approved" and scan and scan.status == "pending" and not scan.target.verified:
+            raise HTTPException(403, "Target verification required")
+        message = "Only pending requests can be approved" if status == "approved" else "Only pending requests can be rejected"
+        raise HTTPException(409, message)
+    audit(db, actor, f"scan.{status}", f"scan #{scan_id}")
+    db.commit()
+    return RedirectResponse("/admin", 303)
+
 
 @app.post("/admin/scans/{scan_id}/approve")
-def approve(scan_id:int,note:str=Form(""),db:Session=Depends(db_session),user:User=Depends(require_admin)):
-    scan=db.get(ScanRequest,scan_id)
-    if not scan or scan.status!="pending": raise HTTPException(409,"Only pending requests can be approved")
-    if not scan.target.verified: raise HTTPException(403,"Target verification required")
-    scan.status="approved"; scan.approved_by=user.username; scan.approval_note=note.strip(); scan.approved_at=datetime.utcnow(); audit(db,user.username,"scan.approved",f"scan #{scan.id}"); db.commit(); return RedirectResponse("/admin",303)
+def approve(scan_id: int, note: str = Form(""), db: Session = Depends(db_session), user: User = Depends(require_admin)):
+    return _decide_scan(db, scan_id, "approved", user.username, note)
+
 
 @app.post("/admin/scans/{scan_id}/reject")
-def reject(scan_id:int,note:str=Form(""),db:Session=Depends(db_session),user:User=Depends(require_admin)):
-    scan=db.get(ScanRequest,scan_id)
-    if not scan or scan.status!="pending": raise HTTPException(409,"Only pending requests can be rejected")
-    scan.status="rejected"; scan.approved_by=user.username; scan.approval_note=note.strip(); scan.approved_at=datetime.utcnow(); audit(db,user.username,"scan.rejected",f"scan #{scan.id}"); db.commit(); return RedirectResponse("/admin",303)
+def reject(scan_id: int, note: str = Form(""), db: Session = Depends(db_session), user: User = Depends(require_admin)):
+    return _decide_scan(db, scan_id, "rejected", user.username, note)
+
 
 @app.post("/admin/scans/{scan_id}/run")
 def run(scan_id:int,db:Session=Depends(db_session),user:User=Depends(require_admin)):
     scan=db.get(ScanRequest,scan_id)
     if not scan or scan.status!="approved" or not scan.approved_by: raise HTTPException(403,"NEXVARY team approval is required before scanning")
     if not scan.target.verified: raise HTTPException(403,"Verified ownership is required")
-    audit(db,user.username,"scan.started",f"scan #{scan.id}"); db.commit(); safe_scan(db,scan); return RedirectResponse(f"/scans/{scan.id}",303)
+    try:
+        safe_scan(db, scan, actor=user.username)
+    except AssessmentDenied:
+        raise HTTPException(403, "NEXVARY team approval is required before scanning")
+    return RedirectResponse(f"/scans/{scan.id}", 303)
 
 @app.get("/scans/{scan_id}",response_class=HTMLResponse)
 def scan_detail(scan_id:int,request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     scan=db.get(ScanRequest,scan_id)
     if not scan: raise HTTPException(404,"Scan not found")
     context=_assessment_context(db,scan); context.update({"request":request,"scan":scan,"user":user,"version":VERSION})
-    return templates.TemplateResponse("scan.html",context)
+    return templates.TemplateResponse(request, "scan.html", context)
 
 @app.get("/scans/{scan_id}/report",response_class=HTMLResponse)
 def report(scan_id:int,request:Request,db:Session=Depends(db_session),user:User=Depends(current_user)):
     scan=db.get(ScanRequest,scan_id)
     if not scan: raise HTTPException(404,"Scan not found")
     context=_assessment_context(db,scan); context.update({"request":request,"scan":scan,"user":user,"version":VERSION})
-    return templates.TemplateResponse("report.html",context)
+    return templates.TemplateResponse(request, "report.html", context)
 
 @app.get("/scans/{scan_id}/export.json")
 def export(scan_id:int,db:Session=Depends(db_session),user:User=Depends(current_user)):

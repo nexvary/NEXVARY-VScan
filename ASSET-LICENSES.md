@@ -12,3 +12,9 @@ The local SVGs in `app/static/assets/icons/` are unmodified Microsoft Fluent Emo
 | system.svg | Laptop |
 | developer.svg | Office building |
 | portfolio.svg | Chart increasing |
+| certificate.svg | Locked with key |
+| domain.svg | Globe showing europe-africa |
+| server.svg | Desktop computer |
+| users.svg | Busts in silhouette |
+| search.svg | Magnifying glass tilted left |
+| audit.svg | Scroll |

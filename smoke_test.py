@@ -1,5 +1,5 @@
 from __future__ import annotations
-import http.cookiejar, json, os, socket, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
+import html, http.cookiejar, json, os, re, socket, sqlite3, subprocess, sys, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent; DB=ROOT/'smoke.db'; TOKEN=ROOT/'.smoke-token'; VERSION='1.7.5'
@@ -18,7 +18,12 @@ class H(BaseHTTPRequestHandler):
         elif path=='/admin': body='<html>Admin console</html>'; ctype='text/html'
         else: body='<html><meta name="generator" content="NEXVARY-QA 2.4.1"><a href="/two?next=/home">Two</a><a href="/admin">Admin</a><script src="/app.js"></script><form method="post" action="/login"><input name="email"><input type="password" name="password"></form></html>'; ctype='text/html'
         self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Set-Cookie','sid=abc'); self.end_headers(); self.wfile.write(body.encode())
-def post(o,u,d): return o.open(urllib.request.Request(u,data=urllib.parse.urlencode(d).encode(),method='POST'),timeout=20)
+def post(opener, url, data):
+    base = urllib.parse.urlsplit(url)
+    with opener.open(f"{base.scheme}://{base.netloc}/", timeout=20) as page:
+        token = re.search(rb'name="csrf_token" value="([^"]+)"', page.read())[1].decode()
+    body = urllib.parse.urlencode({**data, "csrf_token": token}).encode()
+    return opener.open(urllib.request.Request(url, data=body, method="POST"), timeout=20)
 def one(sql):
     for _ in range(80):
         try:
@@ -53,7 +58,7 @@ def main():
         portfolio=json.loads(o.open(base+'/portfolio.json',timeout=20).read())
         assert portfolio['stage']==1750 and portfolio['portfolio']['targets_verified']==1 and portfolio['portfolio']['completed']>=2
         for path,marker in [('/','Security Operations Center'),('/targets','Ownership & Control'),('/scan-center','All Scan Requests'),('/reports','Evidence Archive')]:
-            page=o.open(base+path,timeout=20).read().decode(); assert marker in page
+            page=o.open(base+path,timeout=20).read().decode(); assert marker in html.unescape(page), path
         sarif=json.loads(o.open(base+f'/scans/{sid2}/export.sarif',timeout=20).read()); assert sarif['version']=='2.1.0'
         print(f'LIVE E2E STAGE 1750 PASSED score={score} pages={pages} requests={reqs} findings={findings} surface={surface} portfolio={portfolio["portfolio"]["current_portfolio_score"]}')
     finally:

@@ -11,6 +11,8 @@ def release_guard(
     issues: list[str] = []
     if admin_password == DEFAULT_ADMIN_PASSWORD:
         issues.append("default_admin_password")
+    if production_mode and admin_password != DEFAULT_ADMIN_PASSWORD and len(admin_password.strip()) < 16:
+        issues.append("weak_admin_password")
     if session_secret == DEFAULT_SESSION_SECRET or len(session_secret) < 32:
         issues.append("weak_session_secret")
     if production_mode and not secure_cookies:

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import hashlib, hmac, ipaddress, secrets, socket
+import hashlib, hmac, secrets
 from urllib.parse import urlparse, urlunparse
 
 def hash_password(password: str, salt: str | None = None) -> str:
@@ -9,7 +9,9 @@ def hash_password(password: str, salt: str | None = None) -> str:
 
 def verify_password(password: str, encoded: str) -> bool:
     try:
-        _, salt, expected = encoded.split("$", 2)
+        algorithm, salt, expected = encoded.split("$", 2)
+        if algorithm != "pbkdf2_sha256" or not salt:
+            return False
         actual = hash_password(password, salt).split("$", 2)[2]
         return hmac.compare_digest(actual, expected)
     except Exception:
@@ -30,22 +32,6 @@ def normalize_target(raw: str) -> str:
     path = cleaned.path.rstrip("/")
     cleaned = cleaned._replace(path=path)
     return urlunparse(cleaned).rstrip("/")
-
-def is_public_host(hostname: str) -> bool:
-    try:
-        infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
-    except (socket.gaierror, UnicodeError):
-        return False
-    addresses = set()
-    for info in infos:
-        try: addresses.add(ipaddress.ip_address(info[4][0]))
-        except ValueError: return False
-    if not addresses:
-        return False
-    for ip in addresses:
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
-            return False
-    return True
 
 def same_scope(url: str, hostname: str) -> bool:
     p = urlparse(url)

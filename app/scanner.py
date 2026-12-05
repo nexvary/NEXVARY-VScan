@@ -5,12 +5,13 @@ from datetime import datetime
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urldefrag, urljoin, urlparse
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from .config import MAX_PAGES, MAX_REQUESTS, REQUEST_DELAY, ALLOW_PRIVATE_TEST_TARGETS, VERSION
 from .intelligence import extract_js_routes, fingerprint_technologies, mixed_content_urls, secret_indicators, source_map_hint
-from .models import Finding, ScanRequest, SurfaceItem
-from .security import is_public_host, same_scope
+from .models import AuditLog, Finding, ScanRequest, SurfaceItem, Target
+from . import outbound
+from .security import same_scope
 
 STATIC_EXTENSIONS=(".png",".jpg",".jpeg",".gif",".svg",".css",".woff",".woff2",".pdf",".zip",".mp4",".mp3",".ico")
 
@@ -41,13 +42,12 @@ def _add_surface(db:Session,scan:ScanRequest,category,value,source=None,method=N
     exists=db.scalar(select(SurfaceItem).where(SurfaceItem.scan_request_id==scan.id,SurfaceItem.category==category,SurfaceItem.value==value,SurfaceItem.source_endpoint==source))
     if not exists: db.add(SurfaceItem(scan_request_id=scan.id,category=category,value=value,source_endpoint=source,method=method,detail=detail[:4000]))
 
-def _safe_host(host:str)->bool:
-    return ALLOW_PRIVATE_TEST_TARGETS or is_public_host(host)
+def _request(url: str, target: str):
+    return outbound.get(
+        url, target, user_agent=f"NEXVARY-VScan/{VERSION} Safe-Assessment",
+        allow_loopback=ALLOW_PRIVATE_TEST_TARGETS,
+    )
 
-def _request(client:httpx.Client,url:str,host:str):
-    if not same_scope(url,host): raise ValueError("cross-scope request blocked")
-    if not _safe_host(host): raise ValueError("target resolved to a non-public address")
-    return client.get(url)
 
 def _analyze_response(db:Session,scan:ScanRequest,url:str,response:httpx.Response,body:str,assets:list[str]|None=None):
     headers={k.lower():v for k,v in response.headers.items()}; scheme=urlparse(url).scheme
@@ -94,11 +94,11 @@ def _analyze_javascript(db:Session,scan:ScanRequest,script_url:str,text:str,host
     for label,redacted in secret_indicators(text):
         _add_finding(db,scan,"High","Potential client-side secret indicator",f"Client-side JavaScript contains a pattern resembling {label}. The value is redacted and requires analyst confirmation.","Review the source, rotate exposed credentials if confirmed, and move secrets to server-side storage.",script_url,confirmed=False,confidence="Medium",category="Client-Side Exposure",evidence=f"{label}: {redacted}",cwe="CWE-798")
 
-def _discover_standard_metadata(db:Session,scan:ScanRequest,client:httpx.Client,base:str,host:str,queue:deque,requests:int)->int:
+def _discover_standard_metadata(db:Session,scan:ScanRequest,base:str,queue:deque,requests:int)->int:
     for path,category in [("/robots.txt","robots"),("/sitemap.xml","sitemap"),("/.well-known/security.txt","security-contact")]:
         if requests>=MAX_REQUESTS: break
         url=urljoin(base+"/",path.lstrip("/"))
-        try: r=_request(client,url,host); requests+=1
+        try: requests+=1; r=_request(url,base)
         except Exception: continue
         if REQUEST_DELAY: time.sleep(REQUEST_DELAY)
         if r.status_code!=200: continue
@@ -111,11 +111,11 @@ def _discover_standard_metadata(db:Session,scan:ScanRequest,client:httpx.Client,
                     candidate=urljoin(base,value); _add_surface(db,scan,"route-hint",candidate,url,method="ROBOTS",detail=key)
                 elif key=="sitemap" and value:
                     candidate=urljoin(base,value)
-                    if same_scope(candidate,host): queue.append(candidate)
+                    if outbound.in_scope(candidate,base): queue.append(candidate)
         elif category=="sitemap":
             for loc in re.findall(r"(?is)<loc>\s*([^<]+)\s*</loc>",text):
                 candidate=loc.strip()
-                if same_scope(candidate,host):
+                if outbound.in_scope(candidate,base):
                     _add_surface(db,scan,"route-hint",candidate,url,method="SITEMAP")
                     if not urlparse(candidate).path.lower().endswith(STATIC_EXTENSIONS): queue.append(candidate)
     return requests
@@ -129,49 +129,96 @@ def calculate_score(findings):
         seen.add(key); total+=penalty.get(f.severity,0)
     return max(0,100-total)
 
-def safe_scan(db:Session,scan:ScanRequest):
-    started=time.monotonic(); scan.status="running"; scan.started_at=datetime.utcnow(); db.commit()
+class AssessmentDenied(ValueError):
+    """The assessment is unapproved, unverified, or has already been claimed."""
+
+
+def safe_scan(db: Session, scan: ScanRequest, *, actor: str):
+    started = time.monotonic()
+    claim = db.execute(
+        update(ScanRequest).where(
+            ScanRequest.id == scan.id,
+            ScanRequest.status == "approved",
+            ScanRequest.approved_by.is_not(None),
+            ScanRequest.approved_by != "",
+            ScanRequest.target.has(Target.verified.is_(True)),
+        ).values(status="running", started_at=datetime.utcnow())
+    )
+    if claim.rowcount != 1:
+        raise AssessmentDenied("An unclaimed approval and verified ownership are required")
+    db.add(AuditLog(actor=actor, action="scan.started", detail=f"scan #{scan.id}"))
+    db.commit()
+    try:
+        _perform_assessment(db, scan, started)
+    except Exception:
+        db.rollback()
+        failed = db.get(ScanRequest, scan.id)
+        failed.status = "failed"
+        failed.finished_at = datetime.utcnow()
+        db.commit()
+        raise
+
+
+def _perform_assessment(db: Session, scan: ScanRequest, started: float):
+    successful_pages = 0
     base=scan.target.url; host=urlparse(base).hostname or ""; queue=deque([base]); visited=set(); requests=0; fetched_scripts=set()
-    headers={"User-Agent":f"NEXVARY-VScan/{VERSION} Safe-Assessment"}
-    if not _safe_host(host):
-        scan.status="rejected"; scan.finished_at=datetime.utcnow(); _add_finding(db,scan,"Info","Assessment blocked by network scope guard","The verified hostname currently resolves to a private, reserved or otherwise non-public address.","Confirm DNS and approved scope before retrying.",base,category="Scanner Safety"); db.commit(); return
-    with httpx.Client(timeout=8.0,follow_redirects=False,headers=headers) as client:
-        requests=_discover_standard_metadata(db,scan,client,base,host,queue,requests)
-        while queue and len(visited)<MAX_PAGES and requests<MAX_REQUESTS:
-            url=urldefrag(queue.popleft())[0]
-            if url in visited or not same_scope(url,host): continue
-            visited.add(url); _add_surface(db,scan,"endpoint",url,url,method="GET")
-            for k,_ in parse_qsl(urlparse(url).query,keep_blank_values=True): _add_surface(db,scan,"parameter",k,url,method="GET")
-            try: r=_request(client,url,host); requests+=1
-            except Exception as exc:
-                _add_finding(db,scan,"Info","Endpoint fetch failed",f"The scanner could not fetch this endpoint: {type(exc).__name__}.","Confirm target availability and network path.",url,category="Scanner"); continue
-            if REQUEST_DELAY: time.sleep(REQUEST_DELAY)
-            location=r.headers.get("location")
-            if 300<=r.status_code<400 and location:
-                dest=urljoin(url,location)
-                if not same_scope(dest,host): _add_finding(db,scan,"Info","Cross-scope redirect observed","A redirect points outside the approved hostname and was not followed.","Review whether the external redirect is expected.",url,category="Scope",evidence=dest,status_code=r.status_code)
-                elif dest not in visited: queue.append(dest)
-                continue
-            ctype=r.headers.get("content-type","").lower(); body=r.text[:1_000_000] if ("text" in ctype or "html" in ctype or "javascript" in ctype or not ctype) else ""
-            parser=None; assets=[]
-            if "html" in ctype or "<html" in body[:500].lower():
-                parser=SurfaceParser(url); parser.feed(body); assets=parser.scripts+parser.styles
-            _analyze_response(db,scan,url,r,body,assets)
-            if parser:
-                for form in parser.forms:
-                    _add_surface(db,scan,"form",form["action"],url,method=form["method"],detail=", ".join(i["name"] for i in form["inputs"])); _analyze_form(db,scan,url,form)
-                    for i in form["inputs"]: _add_surface(db,scan,"parameter",i["name"],form["action"],method=form["method"],detail=i["type"])
-                for script in parser.scripts:
-                    _add_surface(db,scan,"javascript",script,url,method="GET")
-                    if script in fetched_scripts or requests>=MAX_REQUESTS or not same_scope(script,host): continue
-                    fetched_scripts.add(script)
-                    try: jsr=_request(client,script,host); requests+=1
-                    except Exception: continue
-                    if REQUEST_DELAY: time.sleep(REQUEST_DELAY)
-                    if jsr.status_code==200 and len(jsr.content)<=1_500_000:
-                        _analyze_javascript(db,scan,script,jsr.text[:1_000_000],host)
-                for link in parser.links:
-                    clean=urldefrag(link)[0]
-                    if same_scope(clean,host) and not urlparse(clean).path.lower().endswith(STATIC_EXTENSIONS) and clean not in visited: queue.append(clean)
-                    if "/api/" in urlparse(clean).path.lower() or "/graphql" in urlparse(clean).path.lower(): _add_surface(db,scan,"api",clean,url,method="GET")
-    scan.pages_crawled=len(visited); scan.requests_made=requests; db.flush(); scan.security_score=calculate_score(scan.findings); scan.status="completed"; scan.finished_at=datetime.utcnow(); scan.duration_ms=int((time.monotonic()-started)*1000); db.commit()
+    target = httpx.URL(base)
+    try:
+        outbound.resolve_address(target.host, target.port or (443 if target.scheme == "https" else 80),
+                                 allow_loopback=ALLOW_PRIVATE_TEST_TARGETS)
+    except (OSError, ValueError):
+        scan.status = "rejected"
+        scan.finished_at = datetime.utcnow()
+        _add_finding(db, scan, "Info", "Assessment blocked by network scope guard",
+                     "The approved target did not resolve to an allowed address.",
+                     "Confirm target DNS and approved scope before retrying.",
+                     base, category="Scanner Safety")
+        db.commit()
+        return
+    requests=_discover_standard_metadata(db,scan,base,queue,requests)
+    while queue and len(visited)<MAX_PAGES and requests<MAX_REQUESTS:
+        url=urldefrag(queue.popleft())[0]
+        if url in visited or not outbound.in_scope(url,base): continue
+        visited.add(url); _add_surface(db,scan,"endpoint",url,url,method="GET")
+        for k,_ in parse_qsl(urlparse(url).query,keep_blank_values=True): _add_surface(db,scan,"parameter",k,url,method="GET")
+        try: requests+=1; r=_request(url,base)
+        except Exception as exc:
+            _add_finding(db,scan,"Info","Endpoint fetch failed",f"The scanner could not fetch this endpoint: {type(exc).__name__}.","Confirm target availability and network path.",url,category="Scanner"); continue
+        if REQUEST_DELAY: time.sleep(REQUEST_DELAY)
+        location=r.headers.get("location")
+        if 300<=r.status_code<400 and location:
+            dest=urljoin(url,location)
+            if not outbound.in_scope(dest,base): _add_finding(db,scan,"Info","Cross-scope redirect observed","A redirect points outside the approved origin or path and was not followed.","Review whether the external redirect is expected.",url,category="Scope",evidence=dest,status_code=r.status_code)
+            elif dest not in visited: queue.append(dest)
+            continue
+        successful_pages += 1
+        ctype=r.headers.get("content-type","").lower(); body=r.text[:1_000_000] if ("text" in ctype or "html" in ctype or "javascript" in ctype or not ctype) else ""
+        parser=None; assets=[]
+        if "html" in ctype or "<html" in body[:500].lower():
+            parser=SurfaceParser(url); parser.feed(body); assets=parser.scripts+parser.styles
+        _analyze_response(db,scan,url,r,body,assets)
+        if parser:
+            for form in parser.forms:
+                _add_surface(db,scan,"form",form["action"],url,method=form["method"],detail=", ".join(i["name"] for i in form["inputs"])); _analyze_form(db,scan,url,form)
+                for i in form["inputs"]: _add_surface(db,scan,"parameter",i["name"],form["action"],method=form["method"],detail=i["type"])
+            for script in parser.scripts:
+                _add_surface(db,scan,"javascript",script,url,method="GET")
+                if script in fetched_scripts or requests>=MAX_REQUESTS or not outbound.in_scope(script,base): continue
+                fetched_scripts.add(script)
+                try: requests+=1; jsr=_request(script,base)
+                except Exception: continue
+                if REQUEST_DELAY: time.sleep(REQUEST_DELAY)
+                if jsr.status_code==200 and len(jsr.content)<=1_500_000:
+                    _analyze_javascript(db,scan,script,jsr.text[:1_000_000],host)
+            for link in parser.links:
+                clean=urldefrag(link)[0]
+                if outbound.in_scope(clean,base) and not urlparse(clean).path.lower().endswith(STATIC_EXTENSIONS) and clean not in visited: queue.append(clean)
+                if "/api/" in urlparse(clean).path.lower() or "/graphql" in urlparse(clean).path.lower(): _add_surface(db,scan,"api",clean,url,method="GET")
+    scan.pages_crawled = len(visited)
+    scan.requests_made = requests
+    db.flush()
+    scan.security_score = calculate_score(scan.findings) if successful_pages else None
+    scan.status = "completed" if successful_pages else "failed"
+    scan.finished_at = datetime.utcnow()
+    scan.duration_ms = int((time.monotonic() - started) * 1000)
+    db.commit()

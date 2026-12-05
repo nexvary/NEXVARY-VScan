@@ -1,0 +1,17 @@
+<form class="appearance-preferences" method="post" action="/appearance">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="return_to" value="{{ request.url.path }}">
+    <label>{{ tr(request, "Language") }}
+        <select name="language_choice">
+            <option value="en" lang="en"{% if language(request) == "en" %} selected{% endif %}>English</option>
+            <option value="ar" lang="ar"{% if language(request) == "ar" %} selected{% endif %}>العربية</option>
+        </select>
+    </label>
+    <label>{{ tr(request, "Appearance") }}
+        <select name="theme_choice">
+            <option value="dark"{% if theme(request) == "dark" %} selected{% endif %}>{{ tr(request, "Dark") }}</option>
+            <option value="light"{% if theme(request) == "light" %} selected{% endif %}>{{ tr(request, "Light") }}</option>
+        </select>
+    </label>
+    <button type="submit">{{ tr(request, "Save") }}</button>
+</form>
