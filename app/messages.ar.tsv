@@ -1,0 +1,413 @@
+authorized defensive assessment	تقييم دفاعي مصرح به
+security operations center	مركز العمليات الأمنية
+portfolio-wide visibility across verified assets, approvals, assessments and remediation.	نظرة عامة على الأصول المتحقق منها والموافقات والتقييمات والمعالجة.
+defensive mode	الوضع الدفاعي
+posture · authorized assessments only	· التقييمات المصرح بها فقط
+✓ success	تم بنجاح
+! action required	يلزم اتخاذ إجراء
+portfolio score	درجة المحفظة
+verified assets	الأصول المتحقق منها
+% ownership coverage	٪ نسبة التحقق من الملكية
+completed assessments	التقييمات المكتملة
+targets have baselines	أصول لها تقييم مرجعي
+average score	متوسط الدرجات
+all completed assessments	جميع التقييمات المكتملة
+assessment status	حالة التقييم
+no assessments yet.	لا توجد تقييمات بعد.
+risk distribution	توزيع المخاطر
+confirmed findings from each asset’s latest completed assessment.	النتائج المؤكدة من آخر تقييم مكتمل لكل أصل.
+no confirmed findings in the latest assessments.	لا توجد نتائج مؤكدة في أحدث التقييمات.
+complete an assessment to see the risk distribution.	أكمل تقييمًا لعرض توزيع المخاطر.
+recent assessments	أحدث التقييمات
+view all →	عرض الكل
+target	الهدف
+status	الحالة
+score	الدرجة
+assessment	التقييم
+portfolio snapshot	ملخص المحفظة
+view assets →	عرض الأصول
+asset	الأصل
+trust	التحقق
+latest score	أحدث درجة
+baseline	التقييم المرجعي
+verified	تم التحقق
+unverified	غير متحقق منه
+no assets registered.	لا توجد أصول مسجلة.
+manage targets	إدارة الأهداف
+add and manage authorized assessment targets.	إضافة أهداف التقييم المصرح بها وإدارتها.
+start assessment	بدء تقييم
+review the scan pipeline and approved assessments.	مراجعة مراحل التقييم والتقييمات المعتمدة.
+view reports	عرض التقارير
+access detailed reports and assessment exports.	الوصول إلى التقارير المفصلة وملفات التصدير.
+portfolio intelligence	تحليلات المحفظة
+review overall security posture and trends.	مراجعة الوضع الأمني العام والاتجاهات.
+· stage 1750	· المرحلة 1750
+authorized defensive assessment only	للتقييم الدفاعي المصرح به فقط
+asset inventory	جرد الأصول
+targets	الأهداف
+register, verify and govern authorized client assets.	تسجيل أصول العملاء المصرح بها والتحقق منها وإدارتها.
+asset onboarding	تسجيل الأصول
+register target	تسجيل هدف
+asset name	اسم الأصل
+target url	عنوان الهدف
+owner / client	المالك أو العميل
+authorized assets	الأصول المصرح بها
+ownership & control	الملكية والتحكم
+assets	الأصول
+owner	المالك
+control	الإجراءات
+● verified	تم التحقق
+● unverified	غير متحقق منه
+copy	نسخ
+scan #	التقييم رقم
+verify ownership	التحقق من الملكية
+request scan	طلب تقييم
+no targets registered	لا توجد أهداف مسجلة
+nexvary vscan login	تسجيل الدخول إلى NEXVARY VScan
+authorized defensive security	أمن دفاعي مصرح به
+security assessment command center	مركز قيادة التقييم الأمني
+verified assets. controlled approvals. clear evidence. one secure operations workspace for nexvary assessments.	أصول متحقق منها وموافقات مضبوطة وأدلة واضحة في مساحة عمل آمنة لتقييمات NEXVARY.
+engine ready	المحرك جاهز
+secure operator access	دخول المشغل الآمن
+sign in to vscan	تسجيل الدخول إلى VScan
+access is restricted to authorized nexvary operators.	يقتصر الدخول على مشغلي NEXVARY المصرح لهم.
+authentication failed	فشلت المصادقة
+username	اسم المستخدم
+password	كلمة المرور
+sign in securely →	تسجيل الدخول
+protected session	جلسة محمية
+assessment execution still requires ownership verification and nexvary team approval.	يتطلب تنفيذ التقييم التحقق من الملكية وموافقة فريق NEXVARY.
+assessment operations	عمليات التقييم
+scan center	مركز التقييم
+track authorized assessments from approval through completed evidence.	متابعة التقييمات المصرح بها من الموافقة حتى اكتمال الأدلة.
+completed	مكتمل
+pending ·	قيد الانتظار ·
+approved	معتمد
+pending	قيد الانتظار
+awaiting review	بانتظار المراجعة
+ready to execute	جاهز للتنفيذ
+evidence available	الأدلة متاحة
+rejected	مرفوض
+policy blocked	محظور بموجب السياسة
+assessment ledger	سجل التقييمات
+all scan requests	جميع طلبات التقييم
+records	السجلات
+id	المعرّف
+requested by	مقدم الطلب
+actions	الإجراءات
+view	عرض
+report	التقرير
+no assessments recorded	لا توجد تقييمات مسجلة
+nexvary governance gate	ضوابط NEXVARY
+team approval center	مركز موافقات الفريق
+every assessment remains locked until ownership is verified and an authorized nexvary reviewer approves execution.	يتوقف تنفيذ التقييم حتى التحقق من الملكية واعتماد التنفيذ من مراجع مصرح له.
+approval policy active	سياسة الموافقة مفعّلة
+manual review required before scan execution	تجب المراجعة اليدوية قبل تنفيذ التقييم
+assessment queue	قائمة انتظار التقييمات
+scan requests	طلبات التقييم
+requests	الطلبات
+request	الطلب
+decision	القرار
+reviewer:	المراجع
+✓ approve	موافقة
+× reject	رفض
+▶ run safe assessment	تشغيل التقييم الآمن
+open assessment	فتح التقييم
+approval queue is clear	لا توجد طلبات بانتظار الموافقة
+new verified scan requests will appear here.	تظهر هنا طلبات تقييم الأصول المتحقق منها.
+chain of custody	سجل تتبع الأدلة
+audit log	سجل التدقيق
+recent 40	آخر 40 حدثًا
+time	الوقت
+actor	المستخدم
+action	الإجراء
+detail	التفاصيل
+no audit events yet	لا توجد أحداث تدقيق بعد
+security-relevant actions will be recorded automatically.	تُسجل الإجراءات ذات الصلة بالأمن تلقائيًا.
+حول المطور / about developer	حول المطور
+developer of nexvary vscan.	الشركة المطوّرة لمنصة NEXVARY VScan.
+official website	الموقع الرسمي
+contact	التواصل
+social media	منصات التواصل
+only verified official accounts will be displayed here; none are configured in this build.	تُعرض هنا الحسابات الرسمية المتحقق منها عند إعدادها.
+copyright and licensing	حقوق النشر والتراخيص
+© nexvary inc. consult the repository's license and applicable third-party notices before redistribution. no additional license grant is implied by this page.	حقوق النشر محفوظة لشركة Nexvary Inc. راجع رخصة المستودع وإشعارات الأطراف الثالثة قبل إعادة التوزيع.
+حول النظام / about system	حول النظام
+defensive website security assessment platform. assess only targets you own or are explicitly authorized to assess.	منصة للتقييم الأمني الدفاعي للمواقع التي تملكها أو تحمل تصريحًا صريحًا لتقييمها.
+ownership verification	التحقق من الملكية
+website token verification before assessment requests.	التحقق من رمز الموقع قبل قبول طلبات التقييم.
+controlled assessments	تقييمات خاضعة للضوابط
+administrator approval required before running a scan; scope and request limits apply.	يتطلب التقييم موافقة المسؤول، ويخضع لحدود النطاق والطلبات.
+security analysis	التحليل الأمني
+http headers, passive technology signals, observed javascript/api surfaces and risk intelligence.	تحليل ترويسات HTTP وإشارات التقنيات السلبية وأسطح JavaScript وواجهات API المرصودة والمخاطر.
+findings and remediation	النتائج والمعالجة
+assessment findings with evidence and remediation guidance.	نتائج التقييم مع الأدلة وإرشادات المعالجة.
+historical comparisons	المقارنات التاريخية
+comparison against previous completed assessments for the same target.	مقارنة بالتقييمات المكتملة السابقة للهدف نفسه.
+exports	التصدير
+executive report, json and sarif export routes are implemented; validate outputs before operational reliance.	يدعم التطبيق التقارير التنفيذية والتصدير بصيغتي JSON وSARIF.
+these are code-observed capabilities, not certification of production readiness. availability and accuracy require runtime validation.	تخضع جاهزية الاستخدام التشغيلي وموثوقية النتائج للتحقق.
+engine online	المحرك متصل
+authorized defensive mode · v	وضع دفاعي مصرح به · الإصدار
+authorized defensive assessment platform	منصة التقييم الدفاعي المصرح به
+stage 1750	المرحلة 1750
+nexvary vscan report #	تقرير NEXVARY VScan رقم
+authorized defensive security assessment · stage 1250	تقييم أمني دفاعي مصرح به
+web security assessment report	تقرير التقييم الأمني للموقع
+assessment #	التقييم رقم
+· generated from nexvary vscan	· صادر عن NEXVARY VScan
+client / target	العميل أو الهدف
+approved by	اعتمده
+security score	درجة الأمان
+assessment summary	ملخص التقييم
+pages crawled,	صفحات تمت مراجعتها،
+http requests,	طلبات HTTP،
+findings.	نتائج.
+critical	حرج
+· high	· عالٍ
+· medium	· متوسط
+· low	· منخفض
+· info	· معلوماتي
+confirmed observations affect risk analysis;	تؤثر النتائج المؤكدة في تحليل المخاطر،
+potential observations require analyst review and do not reduce the score.	وتحتاج النتائج المحتملة إلى مراجعة المحلل وتبقى الدرجة مستقلة عنها.
+risk & change intelligence	تحليل المخاطر والتغيرات
+new confirmed	نتائج مؤكدة جديدة
+compared with #	مقارنة بالتقييم رقم
+no historical baseline	لا يوجد تقييم مرجعي سابق
+resolved	نتائج معالجة
+no longer observed	لم تُرصَد مجددًا
+persistent	نتائج مستمرة
+observed across both assessments	رُصدت في التقييمين
+technologies	التقنيات
+passive version/signature inventory	جرد الإصدارات والبصمات بالتحليل السلبي
+historical baseline: assessment #	المرجع التاريخي هو التقييم رقم
+· score	· الدرجة
+asset intelligence	تحليلات الأصول
+admin-like routes	مسارات شبيهة بالإدارة
+auth-like routes	مسارات شبيهة بالمصادقة
+upload-like routes	مسارات شبيهة بالرفع
+unique parameters	معلمات فريدة
+technology inventory	جرد التقنيات
+technology	التقنية
+version hint	مؤشر الإصدار
+evidence	الدليل
+no passive technology signatures recorded.	لم تُسجل بصمات تقنية بالتحليل السلبي.
+findings	النتائج
+potential — no score impact	نتيجة محتملة دون تأثير في الدرجة
+evidence:	الدليل
+recommended remediation:	المعالجة المقترحة
+no findings were recorded.	لم تُسجّل نتائج.
+authorized nexvary assessment scope only. stage 1250 maintains verified-ownership and team-approval gates and does not perform destructive exploitation.	يقتصر تقييم NEXVARY على النطاق المصرح به ويشترط التحقق من الملكية وموافقة الفريق ويستخدم أساليب دفاعية.
+print / save pdf	طباعة أو حفظ PDF
+assessment control room	غرفة التحكم بالتقييم
+· authorized defensive assessment	· تقييم دفاعي مصرح به
+executive report	التقرير التنفيذي
+export json	تصدير JSON
+export sarif	تصدير SARIF
+coverage	التغطية
+coverage signals	مؤشرات التغطية
+confirmed	مؤكد
+score-affecting observations	نتائج تؤثر في الدرجة
+potential	محتمل
+analyst review required	تتطلب مراجعة المحلل
+stage 1500 / assessment quality	المرحلة 1500 · جودة التقييم
+quality & remediation intelligence	تحليل الجودة والمعالجة
+pages observed	الصفحات المرصودة
+passive crawl coverage	تغطية المراجعة السلبية
+authorized assessment requests	طلبات التقييم المصرح بها
+surface categories	فئات الأسطح
+distinct observed surface classes	فئات الأسطح المختلفة المرصودة
+remediation queue	قائمة المعالجة
+prioritized confirmed issues	النتائج المؤكدة حسب الأولوية
+priority	الأولوية
+finding	النتيجة
+category	الفئة
+remediation	المعالجة
+no confirmed remediation items.	لا توجد نتائج مؤكدة تتطلب المعالجة.
+risk & trend intelligence	تحليل المخاطر والاتجاهات
+assessment intelligence	تحليلات التقييم
+new confirmed risks	مخاطر مؤكدة جديدة
+compared with assessment #	مقارنة بالتقييم رقم
+no previous completed baseline	لا يوجد تقييم مرجعي مكتمل سابقًا
+resolved risks	مخاطر معالجة
+confirmed findings no longer observed	نتائج مؤكدة لم تُرصَد مجددًا
+persistent risks	مخاطر مستمرة
+confirmed findings present in both assessments	نتائج مؤكدة في التقييمين
+technology signals	الإشارات التقنية
+passive inventory only — no cve claim without evidence	جرد بالتحليل السلبي، وتوثيق CVE يتطلب دليلًا
+baseline: assessment #	المرجع هو التقييم رقم
+· previous score	· الدرجة السابقة
+/100 · current score	من 100 · الدرجة الحالية
+trend intelligence will activate after another completed assessment exists for this verified target.	تظهر الاتجاهات بعد إكمال تقييم آخر لهذا الهدف.
+exposure classification	تصنيف التعرض
+observed route names only	أسماء المسارات المرصودة فقط
+login, oauth and token-related routes	مسارات تسجيل الدخول وOAuth والرموز
+observed upload/import/media routes	مسارات الرفع والاستيراد والوسائط المرصودة
+mapped without destructive mutation	مُحددة دون تعديل البيانات
+observed sensitive-function routes	مسارات الوظائف الحساسة المرصودة
+admin	إدارة
+auth	مصادقة
+upload	رفع
+no classified sensitive-function routes were observed.	لم تُرصَد مسارات مصنفة لوظائف حساسة.
+risk overview	نظرة عامة على المخاطر
+high	عالٍ
+medium	متوسط
+low	منخفض
+info	معلوماتي
+discovery & passive intelligence	الاكتشاف والتحليل السلبي
+attack surface	سطح التعرض
+stage 1500	المرحلة 1500
+endpoints	نقاط النهاية
+forms	النماذج
+parameters	المعلمات
+apis	واجهات API
+tech	التقنيات
+route hints	مؤشرات المسارات
+source maps	خرائط المصدر
+type	النوع
+value	القيمة
+method	الطريقة
+source / detail	المصدر أو التفاصيل
+no attack-surface items mapped	لم تُسجّل عناصر من سطح التعرض
+analyst findings	نتائج المحلل
+technical findings	النتائج الفنية
+risk	الخطورة
+confidence	الثقة
+potential / no score impact	محتملة دون تأثير في الدرجة
+no findings recorded	لم تُسجّل نتائج
+assessment evidence	أدلة التقييم
+reports	التقارير
+executive and machine-readable evidence from completed authorized assessments.	أدلة تنفيذية وقابلة للمعالجة الآلية من التقييمات المصرح بها المكتملة.
+report archive	أرشيف التقارير
+evidence archive	أرشيف الأدلة
+scan	التقييم
+pages	الصفحات
+executive	تنفيذي
+no completed reports yet	لا توجد تقارير مكتملة بعد
+reports appear after an approved assessment completes.	تظهر التقارير بعد اكتمال تقييم معتمد.
+logout	تسجيل الخروج
+main navigation	التنقل الرئيسي
+approval note	ملاحظة الموافقة
+operator id	معرّف المشغل
+organization	المؤسسة
+production portal	بوابة الإنتاج
+rejection reason	سبب الرفض
+overview	نظرة عامة
+about system	حول النظام
+about developer	حول المطور
+team approval & audit log	موافقات الفريق وسجل التدقيق
+running	قيد التنفيذ
+failed	فشل
+other	أخرى
+unknown	غير معروف
+strong	قوي
+managed	تحت السيطرة
+needs attention	بحاجة إلى اهتمام
+high priority	أولوية عالية
+development warning	تحذير بيئة التطوير
+ready	جاهز
+blocked	محظور
+invalid username or password	اسم المستخدم أو كلمة المرور غير صحيحين
+invalid csrf token	رمز حماية الطلب غير صالح
+authentication required	يلزم تسجيل الدخول
+nexvary admin access required	يلزم امتلاك صلاحيات مسؤول NEXVARY
+invalid http/https target	هدف HTTP أو HTTPS غير صالح
+embedded url credentials are not allowed	بيانات الاعتماد المضمّنة في العنوان غير مسموح بها
+invalid target port	منفذ الهدف غير صالح
+invalid target origin or path	نطاق الهدف أو مساره غير صالح
+target not found	الهدف غير موجود
+ownership verification failed	تعذر التحقق من الملكية. انشر الرمز في المسار الموضح للهدف ثم أعد المحاولة.
+ownership verified successfully.	تم التحقق من الملكية.
+target ownership must be verified before scan request	تحقق من ملكية الهدف قبل طلب التقييم
+only pending requests can be approved	تُعتمد الطلبات المعلقة فقط
+only pending requests can be rejected	تُرفض الطلبات المعلقة فقط
+target verification required	يلزم التحقق من الهدف
+nexvary team approval is required before scanning	تلزم موافقة فريق NEXVARY قبل التقييم
+verified ownership is required	يلزم التحقق من الملكية
+scan not found	التقييم غير موجود
+language	اللغة
+appearance	المظهر
+light	نهاري
+dark	ليلي
+save	حفظ
+original evidence language	تُعرض الأدلة والنصوص المستوردة بلغتها الأصلية.
+target.created	تسجيل أصل
+target.verified	التحقق من أصل
+scan.requested	طلب تقييم
+scan.approved	الموافقة على تقييم
+scan.rejected	رفض تقييم
+scan.started	بدء تقييم
+login	تسجيل الدخول
+web security	أمن الويب
+scanner	الفحص
+limited	محدود
+scope	النطاق
+client-side exposure	التعرض من جهة العميل
+endpoint	نقطة نهاية
+form	نموذج
+parameter	مَعلمة
+route-hint	مؤشر مسار
+source-map	خريطة المصدر
+admin.legacy_password_rotated	تدوير كلمة مرور المسؤول القديمة
+http security	أمن HTTP
+session	الجلسة
+cors	مشاركة الموارد بين المصادر
+information exposure	كشف المعلومات
+transport security	أمن النقل
+authentication	المصادقة
+scanner safety	سلامة التقييم
+content-security-policy header missing	ترويسة سياسة أمن المحتوى مفقودة
+x-content-type-options header missing	ترويسة X-Content-Type-Options مفقودة
+referrer-policy header missing	ترويسة سياسة المُحيل مفقودة
+permissions-policy header missing	ترويسة سياسة الأذونات مفقودة
+hsts header missing	ترويسة HSTS مفقودة
+the response did not include content-security-policy.	لم تتضمن الاستجابة ترويسة Content-Security-Policy.
+the response did not include x-content-type-options.	لم تتضمن الاستجابة ترويسة X-Content-Type-Options.
+the response did not include referrer-policy.	لم تتضمن الاستجابة ترويسة Referrer-Policy.
+the response did not include permissions-policy.	لم تتضمن الاستجابة ترويسة Permissions-Policy.
+the response did not include strict-transport-security.	لم تتضمن الاستجابة ترويسة Strict-Transport-Security.
+add a restrictive csp tailored to the application.	أضف سياسة أمن محتوى مقيّدة تناسب التطبيق.
+set x-content-type-options: nosniff.	اضبط X-Content-Type-Options على nosniff.
+set a suitable referrer-policy.	اضبط سياسة مُحيل مناسبة.
+define an explicit permissions-policy for browser capabilities used by the application.	حدّد سياسة أذونات صريحة لإمكانات المتصفح التي يستخدمها التطبيق.
+enable hsts after confirming https-only operation.	فعّل HSTS بعد التأكد من أن التشغيل يقتصر على HTTPS.
+csp contains permissive script directives	سياسة أمن المحتوى تسمح بتوجيهات نصية متساهلة
+the observed content-security-policy contains unsafe-inline and/or unsafe-eval.	تتضمن سياسة أمن المحتوى المرصودة unsafe-inline أو unsafe-eval أو كليهما.
+remove unsafe directives where practical and prefer nonces or hashes.	أزل التوجيهات غير الآمنة حيثما أمكن واستخدم القيم أحادية الاستخدام أو التجزئات.
+framing protection not observed	لم تُرصَد حماية من التضمين داخل الإطارات
+neither x-frame-options nor csp frame-ancestors was observed.	لم تُرصَد ترويسة X-Frame-Options أو قاعدة frame-ancestors في سياسة أمن المحتوى.
+define frame-ancestors in csp or x-frame-options where framing is not required.	حدّد frame-ancestors في سياسة أمن المحتوى أو استخدم X-Frame-Options عند عدم الحاجة إلى التضمين.
+wildcard cors policy observed	رُصدت سياسة CORS تسمح بأي مصدر
+the response advertises a wildcard access-control-allow-origin policy.	تعلن الاستجابة أن Access-Control-Allow-Origin يسمح بأي مصدر.
+restrict allowed origins to trusted application origins where cross-origin access is required.	اقصر المصادر المسموح بها على مصادر التطبيقات الموثوقة عند الحاجة إلى الوصول بين المصادر.
+cookie missing secure attribute	ملف تعريف ارتباط يفتقد السمة Secure
+cookie missing httponly attribute	ملف تعريف ارتباط يفتقد السمة HttpOnly
+cookie missing samesite attribute	ملف تعريف ارتباط يفتقد السمة SameSite
+a response cookie was observed without secure.	رُصد ملف تعريف ارتباط دون السمة Secure.
+a response cookie was observed without httponly.	رُصد ملف تعريف ارتباط دون السمة HttpOnly.
+a response cookie was observed without an explicit samesite attribute.	رُصد ملف تعريف ارتباط دون تعيين السمة SameSite صراحةً.
+add secure to cookies transported over https.	أضف Secure إلى ملفات تعريف الارتباط المنقولة عبر HTTPS.
+add httponly to session and authentication cookies when javascript access is unnecessary.	أضف HttpOnly إلى ملفات تعريف ارتباط الجلسة والمصادقة عندما لا يلزم وصول JavaScript إليها.
+set samesite=lax or strict where compatible, or samesite=none; secure when cross-site use is required.	استخدم SameSite=Lax أو Strict حيث يتوافق ذلك مع التطبيق. استخدم SameSite=None مع Secure عند الحاجة إلى الاستخدام عبر المواقع.
+verbose error disclosure observed	رُصد كشف لتفاصيل الأخطاء
+the page appears to expose diagnostic error text.	يبدو أن الصفحة تعرض نصًا تشخيصيًا عن خطأ.
+disable verbose errors in production and return generic error pages.	عطّل تفاصيل الأعطال في الإنتاج واعرض صفحات أخطاء عامة.
+mixed content references observed	رُصدت مراجع إلى محتوى مختلط
+an https page references one or more http resources.	تشير صفحة HTTPS إلى مورد HTTP واحد أو أكثر.
+serve all active and passive page resources over https.	قدّم جميع موارد الصفحة عبر HTTPS.
+password form uses get	نموذج كلمة المرور يستخدم GET
+a form containing a password input submits with get, which can expose credentials in urls and logs.	يرسل نموذج كلمة المرور البيانات عبر GET، مما قد يكشف بيانات الاعتماد في العناوين والسجلات.
+use post over https for credential submission.	استخدم POST عبر HTTPS لإرسال بيانات الاعتماد.
+password form submits over plaintext http	نموذج كلمة المرور يرسل البيانات عبر HTTP غير المشفر
+a password-bearing form action is not https.	عنوان إرسال نموذج كلمة المرور لا يستخدم HTTPS.
+submit credentials only to https endpoints and redirect http to https.	أرسل بيانات الاعتماد إلى نقاط HTTPS فقط وأعد توجيه HTTP إلى HTTPS.
+potential client-side secret indicator	مؤشر محتمل على سر في جهة العميل
+review the source, rotate exposed credentials if confirmed, and move secrets to server-side storage.	راجع المصدر. إذا تأكد الكشف، فدوّر بيانات الاعتماد المكشوفة وانقل الأسرار إلى التخزين على الخادم.
+assessment blocked by network scope guard	أوقفت حماية نطاق الشبكة التقييم
+the approved target did not resolve to an allowed address.	لم يُحل النطاق المعتمد إلى عنوان مسموح به.
+confirm target dns and approved scope before retrying.	تحقق من DNS للهدف ومن النطاق المعتمد قبل إعادة المحاولة.
+endpoint fetch failed	تعذر جلب نقطة النهاية
+confirm target availability and network path.	تحقق من توفر الهدف ومسار الشبكة.
+cross-scope redirect observed	رُصدت إعادة توجيه خارج النطاق
+a redirect points outside the approved origin or path and was not followed.	تشير إعادة التوجيه إلى وجهة خارج المصدر أو المسار المعتمد ولذلك لم تُتبع.
+review whether the external redirect is expected.	تحقق مما إذا كانت إعادة التوجيه الخارجية متوقعة.

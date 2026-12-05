@@ -1,0 +1,4 @@
+FROM caddy:2.11.9-alpine
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -r /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
+    apk upgrade --no-cache

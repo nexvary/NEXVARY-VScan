@@ -1,0 +1,19 @@
+{% macro icon(name) -%}
+    {% set assets = {
+        "dashboard": "dashboard.svg",
+        "assets": "assets.svg",
+        "scans": "scans.svg",
+        "reports": "reports.svg",
+        "approval": "approval.svg",
+        "system": "system.svg",
+        "developer": "developer.svg",
+        "portfolio": "portfolio.svg",
+        "certificate": "certificate.svg",
+        "domain": "domain.svg",
+        "server": "server.svg",
+        "users": "users.svg",
+        "search": "search.svg",
+        "audit": "audit.svg"
+    } %}
+    <img class="soc-icon" src="/static/assets/icons/{{ assets[name] }}" width="28" height="28" alt="">
+{%- endmacro %}

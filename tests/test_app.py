@@ -1,4 +1,4 @@
-import os, sys
+import os, re, sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("NEXVARY_ADMIN_PASSWORD","ChangeMe123!")
@@ -11,6 +11,15 @@ from app.intelligence import fingerprint_technologies, extract_js_routes, source
 
 client=TestClient(app)
 
+def login_with_csrf(browser, *, follow_redirects=True):
+    html = browser.get("/login").text
+    token = re.search(r'name="csrf_token" value="([^"]+)"', html)[1]
+    return browser.post(
+        "/login", data={"username": "admin", "password": "ChangeMe123!", "csrf_token": token},
+        follow_redirects=follow_redirects,
+    )
+
+
 def test_health():
     r=client.get('/health'); data=r.json(); assert r.status_code==200 and data['version']=='1.7.5' and data['stage']==1750 and data['mode']=='authorized-defensive'
 
@@ -21,7 +30,7 @@ def test_dashboard_requires_login():
     r=client.get('/',follow_redirects=False); assert r.status_code==303 and r.headers['location']=='/login'
 
 def test_admin_login():
-    r=client.post('/login',data={'username':'admin','password':'ChangeMe123!'},follow_redirects=False); assert r.status_code==303
+    r=login_with_csrf(client, follow_redirects=False); assert r.status_code==303
 
 def test_dedicated_workspaces_require_authentication():
     with TestClient(app) as c:
@@ -30,7 +39,7 @@ def test_dedicated_workspaces_require_authentication():
 
 def test_dedicated_workspaces_render_after_login():
     with TestClient(app) as c:
-        c.post('/login',data={'username':'admin','password':'ChangeMe123!'})
+        login_with_csrf(c)
         expected={'/targets':'Targets','/scan-center':'Scan Center','/reports':'Reports','/':'Security Operations Center'}
         for path,text in expected.items():
             r=c.get(path); assert r.status_code==200 and text in r.text
@@ -38,7 +47,7 @@ def test_dedicated_workspaces_render_after_login():
 
 def test_reference_dashboard_layout_is_loaded():
     with TestClient(app) as c:
-        c.post('/login',data={'username':'admin','password':'ChangeMe123!'})
+        login_with_csrf(c)
         r=c.get('/')
         assert 'reference-dashboard.css' in r.text
         for marker in ['kpi-grid','analytics-grid','tables-grid','action-grid','DEFENSIVE MODE','Portfolio Score']:
@@ -56,7 +65,7 @@ def test_score_ignores_potential_and_deduplicates():
 
 def test_dashboard_flash_render():
     with TestClient(app) as c:
-        c.post('/login',data={'username':'admin','password':'ChangeMe123!'}); r=c.get('/?notice=Verified&error=Retry'); assert 'Verified' in r.text and 'Retry' in r.text
+        login_with_csrf(c); r=c.get('/?notice=Verified&error=Retry'); assert 'Verified' in r.text and 'Retry' in r.text
 
 def test_passive_technology_fingerprint():
     found=dict(fingerprint_technologies({'server':'nginx'},'<html><script src="/_next/static/chunks/app.js"></script></html>',['https://example.com/jquery-3.7.1.min.js']))
@@ -77,3 +86,86 @@ def test_secret_indicators_redact_values():
 def test_mixed_content_detection():
     urls=mixed_content_urls('https://example.com','<script src="http://cdn.example.net/a.js"></script>')
     assert urls==['http://cdn.example.net/a.js']
+
+
+def test_dashboard_risk_uses_latest_confirmed_findings():
+    from app.db import db_session, engine, SessionLocal
+    from app.models import ScanRequest, Target
+
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with SessionLocal(bind=connection) as db, TestClient(app) as browser:
+            target = Target(name="Risk regression", url="https://example.com", owner="QA")
+            older = ScanRequest(target=target, status="completed", requested_by="admin")
+            latest = ScanRequest(target=target, status="completed", requested_by="admin")
+            failed = ScanRequest(target=target, status="failed", requested_by="admin")
+            for scan, severity, confirmed in (
+                (older, "Critical", True),
+                (latest, "High", True),
+                (latest, "Medium", False),
+                (failed, "Low", True),
+            ):
+                scan.findings.append(Finding(
+                    severity=severity, title=severity, detail="Evidence",
+                    remediation="Review", confirmed=confirmed,
+                ))
+            latest.findings.append(Finding(
+                severity="Info", title="Cookie missing SameSite attribute", detail="Cookie QA",
+                remediation="Review SameSite", category="Session", confirmed=False,
+                evidence="session=legacy-fixture-value; Path=/",
+            ))
+            db.add_all([older, latest, failed])
+            db.commit()
+
+            app.dependency_overrides[db_session] = lambda: db
+            try:
+                login_with_csrf(browser)
+                html = browser.get("/").text
+                assert 'aria-label="High" min="0" max="1" value="1"' in html
+                for severity in ("Critical", "Medium", "Low"):
+                    assert f'aria-label="{severity}" min="0" max="1" value="0"' in html
+                assert 'aria-label="Failed" min="0" max="3" value="1"' in html
+                for suffix in ("", "/report", "/export.json"):
+                    rendered = browser.get(f"/scans/{latest.id}{suffix}")
+                    assert rendered.status_code == 200
+                    assert "legacy-fixture-value" not in rendered.text
+                    assert "Set-Cookie attributes: path" in rendered.text
+            finally:
+                del app.dependency_overrides[db_session]
+                transaction.rollback()
+
+
+def test_csrf_required_for_login_and_authenticated_writes():
+    with TestClient(app) as browser:
+        credentials = {"username": "admin", "password": "ChangeMe123!"}
+        assert browser.post("/login", data=credentials).status_code == 403
+        assert browser.post("/login", data={**credentials, "csrf_token": "wrong"}).status_code == 403
+        login_with_csrf(browser)
+        assert browser.post("/logout").status_code == 403
+        assert browser.post("/targets", data={
+            "name": "QA", "url": "https://example.com", "owner": "QA",
+        }).status_code == 403
+        assert browser.get("/", follow_redirects=False).status_code == 200
+
+
+def test_logout_revokes_copied_session_cookie():
+    with TestClient(app) as browser, TestClient(app) as replay:
+        login_with_csrf(browser)
+        replay.cookies.set("session", browser.cookies["session"])
+        assert replay.get("/", follow_redirects=False).status_code == 200
+        token = re.search(r'name="csrf_token" value="([^"]+)"', browser.get("/").text)[1]
+        assert browser.post("/logout", data={"csrf_token": token}, follow_redirects=False).status_code == 303
+        assert replay.get("/", follow_redirects=False).headers["location"] == "/login"
+
+
+def test_appearance_prefers_local_destinations_and_persists_across_pages():
+    with TestClient(app) as browser:
+        token = re.search(r'name="csrf_token" value="([^"]+)"', browser.get("/login").text)[1]
+        result = browser.post("/appearance", data={
+            "csrf_token": token, "language_choice": "ar", "theme_choice": "light",
+            "return_to": "//outside.example",
+        }, follow_redirects=False)
+        assert result.status_code == 303
+        assert result.headers["location"] == "/"
+        assert 'lang="ar" dir="rtl" data-theme="light"' in browser.get("/login").text
+        assert "اسم المستخدم" in browser.get("/login").text

@@ -1,0 +1,43 @@
+services:
+  vscan:
+    build: .
+    image: ${VSCAN_IMAGE:-nexvary-vscan:local}
+    environment:
+      NEXVARY_ADMIN_PASSWORD: ${NEXVARY_ADMIN_PASSWORD:?Set an administrator password in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set a session secret in .env}
+      VSCAN_PRODUCTION: "1"
+      VSCAN_SECURE_COOKIES: "1"
+      VSCAN_ALLOW_PRIVATE_TEST_TARGETS: "0"
+    volumes:
+      - vscan-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+  https:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.https
+    image: ${VSCAN_HTTPS_IMAGE:-nexvary-vscan-https:local}
+    depends_on:
+      vscan:
+        condition: service_healthy
+    environment:
+      NO_PROXY: "vscan,localhost,127.0.0.1,::1"
+      no_proxy: "vscan,localhost,127.0.0.1,::1"
+      VSCAN_HOSTNAME: ${VSCAN_HOSTNAME:-localhost}
+    ports:
+      - "${VSCAN_BIND_ADDRESS:-127.0.0.1}:${VSCAN_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+volumes:
+  vscan-data:
+  caddy-data:
+  caddy-config:

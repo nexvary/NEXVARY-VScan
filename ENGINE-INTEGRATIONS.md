@@ -1,0 +1,21 @@
+# Engine integrations
+
+Stage 2000 integration study, 2026-12-05. Versions and SPDX IDs below come from the upstream GitHub latest release and repository license metadata. Check exact release artifacts, plugins, rulesets and advisory feeds before adoption. Resource classes are engineering estimates for comparing deployment shapes. No adapter has been enabled or benchmarked.
+
+| Candidate / upstream release | License | Fit and integration boundary | Expected resources |
+| --- | --- | --- | --- |
+| [OWASP ZAP 2.17.1](https://github.com/zaproxy/zaproxy/releases/tag/v2.17.1) | Apache-2.0 | Run passive rules in an isolated Java process with approved HTTP evidence. Use an API adapter; disable spider and active rules and deny direct target egress. Confirm supported evidence ingestion before adoption. | High. JVM, add-ons and queued response bodies. |
+| [SSLyze 7.0.0](https://github.com/nabla-c0d3/sslyze/releases/tag/7.0.0) | AGPL-3.0 | Evaluate the versioned CLI JSON contract and dedicated Python runtime. Review distribution obligations and the dependency on native TLS wheels. Allow only approved destination and port. | Medium. Parallel TLS handshakes, native libraries. |
+| [OSV-Scanner 2.7.1](https://github.com/google/osv-scanner/releases/tag/v2.7.1) | Apache-2.0 | Use CLI JSON over staged lockfiles or SBOMs. Pin the binary and separate advisory data refresh from analysis. | Medium. Ecosystem database and dependency inputs. |
+| [Spectral 6.17.1](https://github.com/stoplightio/spectral/releases/tag/v6.17.1) | Apache-2.0 | Use the Node CLI JSON formatter for local OpenAPI specs. Restrict rulesets to reviewed ones and disable outbound reference resolution. | Low to medium. Node runtime and spec size. |
+| [checkdmarc 6.0.4](https://github.com/domainaware/checkdmarc/releases/tag/6.0.4) | Apache-2.0 | Dedicated Python CLI/JSON worker using a controlled resolver. Enforce DNS record, delegation and query budgets. | Low to medium. Mostly DNS I/O. |
+| [Retire.js 6.1.2](https://github.com/RetireJS/retire.js/releases/tag/6.1.2) | Apache-2.0 | Use CLI JSON on local JavaScript collected within authorized scope. Version and review the signature database separately. | Low to medium. Node and local bundle size. |
+| [Trivy 0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0) | Apache-2.0 | Optional CLI JSON/SBOM adapter for approved image artifacts. Do not mount the Docker socket; separate registry authentication and database updates. | Medium to high. Image layers, advisory store and cache. |
+| [Bandit 1.9.4](https://github.com/PyCQA/bandit/releases/tag/1.9.4) | Apache-2.0 | Python CLI JSON, read-only approved source tree, no execution of analyzed source. Isolate local configuration. | Low to medium. AST traversal and file count. |
+| [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | MIT | CLI JSON with redaction enabled. Validate output redaction before database or log ingestion. Review check rules separately. | Medium. Commit history, archives and concurrency. |
+| [DefectDojo 3.5.400](https://github.com/DefectDojo/django-DefectDojo/releases/tag/3.5.400) | BSD-3-Clause | Optional import/export via the authenticated API with per-organization credentials and an evidence-minimization policy. Review supported formats on the deployed version. | High as a self-hosted service. Application, storage and background workers. |
+| [Dependency-Track 5.2.2](https://github.com/DependencyTrack/dependency-track/releases/tag/5.2.2) | Apache-2.0 | Optional CycloneDX service integration through API credentials scoped to approved projects. Local policy remains authoritative. | High as a self-hosted service. JVM, storage and advisory data. |
+
+After Stage 2000 acceptance, start with offline Spectral and OSV input workflows. Qualify one engine at a time using pinned test fixtures, license and advisory checks, measured CPU/memory limits, timeouts, isolated storage and cancellation. Require the orchestration layer to validate authorization before an adapter runs and the network boundary to enforce the same decision independently.
+
+The [release acceptance checklist](RELEASE-CHECKLIST.md) records the pending prerequisite for activating adapter implementation.

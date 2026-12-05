@@ -1,0 +1,4 @@
+{$VSCAN_HOSTNAME} {
+    header Strict-Transport-Security "max-age=31536000"
+    reverse_proxy vscan:8000
+}
