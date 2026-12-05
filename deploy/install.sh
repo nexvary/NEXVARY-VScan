@@ -15,5 +15,5 @@ with open(os.open(os.environ["VSCAN_ENV_FILE"], os.O_WRONLY | os.O_CREAT | os.O_
 PY
 fi
 
-docker compose up --build --wait
+docker compose up --build --wait --wait-timeout 90
 printf '%s\n' 'Open the configured HTTPS hostname. Initial admin credentials are stored in .env.'

@@ -22,3 +22,9 @@ jobs:
           NEXVARY_ADMIN_PASSWORD: ChangeMe123!
         run: pytest -q
       - run: python smoke_test.py
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh qa/container_check.sh

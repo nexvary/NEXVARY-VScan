@@ -27,3 +27,4 @@
 - Added persistent Arabic/English presentation, light and dark themes, six additional local MIT icons, and an isolated populated browser QA matrix. Evidence is displayed in its original language.
 - Built a Docker/Compose HTTPS deployment and exercised restart persistence and SQLite backup/restore. Resolved the Python advisory findings observed by pip-audit.
 - Added the Stage 2500 engine study and feature evidence matrix. No new assessment engines were integrated. Version remains 1.7.5 while the security and deployment gates listed in FEATURE-PARITY.md are reviewed.
+- Follow-up: verified previous-image upgrade and rollback with persistent data. Pinned the updated Caddy image, added installer/lifecycle checks to the Ubuntu CI job, and ensured SQLite restore invalidates historical browser sessions.

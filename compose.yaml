@@ -19,7 +19,7 @@ services:
       - /tmp
     restart: unless-stopped
   https:
-    image: caddy:2.10.2-alpine
+    image: caddy:2.11.9-alpine
     depends_on:
       vscan:
         condition: service_healthy

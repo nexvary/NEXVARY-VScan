@@ -25,7 +25,7 @@ Operate from the repository root. Store backups on protected storage with the sa
 ./deploy/db.sh restore /secure/backups/vscan-before-upgrade.sqlite
 ```
 
-Backup uses the SQLite online backup API and refuses to overwrite an existing backup path. Restore stops both services, validates the supplied database, replaces it atomically and starts the stack. Take an independent backup of the current database before restoration. If restore fails, correct the error and restart the stack after confirming the existing data is intact. Invalidate historical browser sessions after an incident by rotating the session secret before restart.
+Backup uses the SQLite online backup API and refuses to overwrite an existing backup path. Restore stops both services, validates the supplied database, replaces it atomically and starts the stack. Take an independent backup of the current database before restoration. If restore fails, correct the error and restart the stack after confirming the existing data is intact. Restore invalidates all stored browser sessions. Rotate the session secret independently when you suspect it was exposed.
 
 ## Upgrade and rollback
 

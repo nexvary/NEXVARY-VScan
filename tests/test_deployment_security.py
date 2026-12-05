@@ -51,3 +51,17 @@ def test_backup_round_trip_and_invalid_restore_preserve_data(tmp_path):
         copy_database(broken, database)
     with sqlite3.connect(database) as conn:
         assert conn.execute("SELECT id FROM scan_requests").fetchall() == [(1,)]
+
+
+def test_restore_does_not_reactivate_revoked_sessions(tmp_path):
+    backup = tmp_path / "backup.sqlite"
+    restored = tmp_path / "restored.sqlite"
+    with sqlite3.connect(backup) as database:
+        database.execute("CREATE TABLE scan_requests (id INTEGER NOT NULL)")
+        database.execute("CREATE TABLE login_sessions (token_hash TEXT NOT NULL)")
+        database.execute("INSERT INTO login_sessions VALUES ('historical-session')")
+    copy_database(backup, restored, revoke_sessions=True)
+    with sqlite3.connect(restored) as database:
+        assert database.execute("SELECT count(*) FROM login_sessions").fetchone() == (0,)
+    with sqlite3.connect(backup) as database:
+        assert database.execute("SELECT count(*) FROM login_sessions").fetchone() == (1,)

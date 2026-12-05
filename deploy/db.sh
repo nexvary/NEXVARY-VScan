@@ -21,9 +21,9 @@ case "${1:-}" in
             snapshot=$(mktemp)
             trap "rm -f \"\$snapshot\"" EXIT
             cat > "$snapshot"
-            python -m app.backup "$snapshot" /data/vscan.db
+            python -m app.backup --revoke-sessions "$snapshot" /data/vscan.db
         ' < "$2"
-        docker compose up --wait
+        docker compose up --wait --wait-timeout 90
         ;;
     *)
         printf '%s\n' "Usage: $0 backup|restore PATH" >&2
