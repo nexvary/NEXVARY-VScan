@@ -1,5 +1,10 @@
 FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# Apply Bookworm security updates for libraries present in the reviewed base.
+RUN apt-get -o Acquire::Retries=2 update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/vscan
 COPY requirements.txt .
 RUN --mount=type=secret,id=proxy_ca \

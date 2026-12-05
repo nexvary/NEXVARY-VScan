@@ -36,3 +36,4 @@
 - Added HSTS, a public HTTPS staging acceptance command and Compose-level checks for internal DNS, loopback, metadata and out-of-scope lookups.
 - Localized dynamic scanner diagnoses and replaced the sign-in CSS radar with the existing licensed multicolor antenna asset. Added a visible keyboard-focus regression to the populated browser sweep.
 - Track production verification and the RC decision in RELEASE-CHECKLIST.md. The existing engine review remains the basis for Stage 2500.
+- Triaged the Debian image snapshot and applied all five published fixes identified below the installed package versions. Added runtime fixed-version assertions to clean-install CI.

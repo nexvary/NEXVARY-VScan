@@ -16,6 +16,11 @@ trap 'docker compose down --volumes >/dev/null; docker image rm "$VSCAN_IMAGE" "
 
 ./deploy/install.sh
 test "$(stat -c %a .env)" = 600
+docker compose exec -T vscan sh -eu -c '
+    dpkg --compare-versions "$(dpkg-query -W -f="\${Version}" libpam0g)" ge 1.5.2-6+deb12u3
+    dpkg --compare-versions "$(dpkg-query -W -f="\${Version}" libzstd1)" ge 1.5.4+dfsg2-5+deb12u1
+    dpkg --compare-versions "$(dpkg-query -W -f="\${Version}" zlib1g)" ge 1:1.2.13.dfsg-1+deb12u1
+'
 docker compose exec -T https cat /data/caddy/pki/authorities/local/root.crt > "$qa_dir/root.crt"
 curl --noproxy localhost --cacert "$qa_dir/root.crt" -fsS https://localhost:3443/health
 curl --noproxy localhost --cacert "$qa_dir/root.crt" -fsS -D "$qa_dir/login-headers" -o /dev/null https://localhost:3443/login
