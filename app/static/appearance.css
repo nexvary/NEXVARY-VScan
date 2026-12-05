@@ -112,3 +112,38 @@ html, body, body.login-body, body.report-body, body .workspace {
 .info-page > .soc-icon { width: 44px; height: 44px; }
 .info-grid > .soc-icon { grid-column: 1 / -1; }
 .evidence-language { margin: 1rem; color: var(--appearance-muted); }
+
+@page { size: A4; margin: 14mm; }
+
+@media print {
+    :root, :root[data-theme="light"] {
+        color-scheme: light;
+        --appearance-text: #122638;
+        --appearance-muted: #465c70;
+        --appearance-border: #a3b2bf;
+        --appearance-bg: #fff;
+        --appearance-surface: #fff;
+        --appearance-panel: #fff;
+        --appearance-accent: #07569a;
+    }
+
+    .report {
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        max-width: none !important;
+    }
+
+    .report :is(h1, h2, h3, p, small, span, th, td, .score, .baseline-note) {
+        color: var(--appearance-text) !important;
+    }
+
+    .report :is(.report-brand, .tag, .sev, .baseline-note) {
+        background: #fff !important;
+        border-color: var(--appearance-border) !important;
+    }
+
+    .report :is(.report-finding, .intel-card, tr) { break-inside: avoid; }
+    .report :is(h1, h2, h3) { break-after: avoid; }
+    .report .no-print { display: none !important; }
+}
