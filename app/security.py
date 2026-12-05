@@ -38,3 +38,31 @@ def same_scope(url: str, hostname: str) -> bool:
     if p.scheme not in {"http", "https"} or not p.hostname or p.username or p.password:
         return False
     return p.hostname.lower().rstrip(".") == hostname.lower().rstrip(".")
+
+
+_COOKIE_ATTRIBUTES = frozenset({
+    "secure", "httponly", "samesite", "path", "domain", "expires", "max-age", "partitioned",
+})
+_COOKIE_EVIDENCE_PREFIX = "Set-Cookie attributes: "
+
+
+def cookie_attributes(header: str) -> frozenset[str]:
+    attributes = (part.partition("=")[0].strip().lower() for part in header.split(";")[1:])
+    return frozenset(attributes) & _COOKIE_ATTRIBUTES
+
+
+def cookie_evidence(attributes: frozenset[str]) -> str:
+    return _COOKIE_EVIDENCE_PREFIX + (", ".join(sorted(attributes)) or "none")
+
+
+def visible_finding_evidence(finding) -> str:
+    evidence = finding.evidence
+    if finding.category != "Session" or not finding.title.startswith("Cookie missing ") or not evidence:
+        return evidence
+    if evidence == _COOKIE_EVIDENCE_PREFIX + "none":
+        return evidence
+    if evidence.startswith(_COOKIE_EVIDENCE_PREFIX):
+        attributes = frozenset(evidence.removeprefix(_COOKIE_EVIDENCE_PREFIX).split(", "))
+        if attributes <= _COOKIE_ATTRIBUTES:
+            return cookie_evidence(attributes)
+    return cookie_evidence(cookie_attributes(evidence))

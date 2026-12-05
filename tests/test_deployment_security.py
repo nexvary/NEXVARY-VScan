@@ -65,3 +65,18 @@ def test_restore_does_not_reactivate_revoked_sessions(tmp_path):
         assert database.execute("SELECT count(*) FROM login_sessions").fetchone() == (0,)
     with sqlite3.connect(backup) as database:
         assert database.execute("SELECT count(*) FROM login_sessions").fetchone() == (1,)
+
+
+def test_cookie_evidence_never_exposes_cookie_or_attribute_values():
+    from types import SimpleNamespace
+
+    from app.security import cookie_attributes, cookie_evidence, visible_finding_evidence
+
+    header = "session=qa-sensitive-value; Path=/metadata/qa-token; HttpOnly; SameSite=Lax"
+    assert cookie_attributes(header) == {"path", "httponly", "samesite"}
+    expected = "Set-Cookie attributes: httponly, path, samesite"
+    assert cookie_evidence(cookie_attributes(header)) == expected
+    finding = SimpleNamespace(category="Session", title="Cookie missing Secure attribute", evidence=header)
+    assert visible_finding_evidence(finding) == expected
+    finding.evidence = expected
+    assert visible_finding_evidence(finding) == expected

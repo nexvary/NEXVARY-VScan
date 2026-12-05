@@ -9,9 +9,10 @@ fi
 qa_dir=$(mktemp -d)
 export COMPOSE_PROJECT_NAME="vscan-check-$$"
 export VSCAN_HTTPS_PORT=3443
+export VSCAN_HTTPS_IMAGE="nexvary-vscan-https:vscan-check-$$"
 export VSCAN_IMAGE="nexvary-vscan:vscan-check-$$"
 unset NEXVARY_ADMIN_PASSWORD SESSION_SECRET
-trap 'docker compose down --volumes >/dev/null; docker image rm "$VSCAN_IMAGE" >/dev/null 2>&1 || :; rm -rf "$qa_dir"' EXIT
+trap 'docker compose down --volumes >/dev/null; docker image rm "$VSCAN_IMAGE" "$VSCAN_HTTPS_IMAGE" >/dev/null 2>&1 || :; rm -rf "$qa_dir"' EXIT
 
 ./deploy/install.sh
 test "$(stat -c %a .env)" = 600

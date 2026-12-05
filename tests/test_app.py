@@ -109,6 +109,11 @@ def test_dashboard_risk_uses_latest_confirmed_findings():
                     severity=severity, title=severity, detail="Evidence",
                     remediation="Review", confirmed=confirmed,
                 ))
+            latest.findings.append(Finding(
+                severity="Info", title="Cookie missing SameSite attribute", detail="Cookie QA",
+                remediation="Review SameSite", category="Session", confirmed=False,
+                evidence="session=legacy-fixture-value; Path=/",
+            ))
             db.add_all([older, latest, failed])
             db.commit()
 
@@ -120,6 +125,11 @@ def test_dashboard_risk_uses_latest_confirmed_findings():
                 for severity in ("Critical", "Medium", "Low"):
                     assert f'aria-label="{severity}" min="0" max="1" value="0"' in html
                 assert 'aria-label="Failed" min="0" max="3" value="1"' in html
+                for suffix in ("", "/report", "/export.json"):
+                    rendered = browser.get(f"/scans/{latest.id}{suffix}")
+                    assert rendered.status_code == 200
+                    assert "legacy-fixture-value" not in rendered.text
+                    assert "Set-Cookie attributes: path" in rendered.text
             finally:
                 del app.dependency_overrides[db_session]
                 transaction.rollback()

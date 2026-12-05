@@ -11,7 +11,7 @@ from .config import MAX_PAGES, MAX_REQUESTS, REQUEST_DELAY, ALLOW_PRIVATE_TEST_T
 from .intelligence import extract_js_routes, fingerprint_technologies, mixed_content_urls, secret_indicators, source_map_hint
 from .models import AuditLog, Finding, ScanRequest, SurfaceItem, Target
 from . import outbound
-from .security import same_scope
+from .security import cookie_attributes, cookie_evidence, same_scope
 
 STATIC_EXTENSIONS=(".png",".jpg",".jpeg",".gif",".svg",".css",".woff",".woff2",".pdf",".zip",".mp4",".mp3",".ico")
 
@@ -72,10 +72,11 @@ def _analyze_response(db:Session,scan:ScanRequest,url:str,response:httpx.Respons
         _add_finding(db,scan,sev,"Wildcard CORS policy observed","The response advertises a wildcard Access-Control-Allow-Origin policy.","Restrict allowed origins to trusted application origins where cross-origin access is required.",url,category="CORS",evidence=f"Access-Control-Allow-Origin: *; credentials={creds}",cwe="CWE-942",status_code=response.status_code)
     for name,detail in fingerprint_technologies(headers,body,assets or []): _add_surface(db,scan,"technology",name,url,detail=detail)
     for cookie in response.headers.get_list("set-cookie"):
-        lower=cookie.lower()
-        if scheme=="https" and "secure" not in lower: _add_finding(db,scan,"Low","Cookie missing Secure attribute","A response cookie was observed without Secure.","Add Secure to cookies transported over HTTPS.",url,category="Session",evidence=cookie[:240],cwe="CWE-614",status_code=response.status_code)
-        if "httponly" not in lower: _add_finding(db,scan,"Low","Cookie missing HttpOnly attribute","A response cookie was observed without HttpOnly.","Add HttpOnly to session and authentication cookies when JavaScript access is unnecessary.",url,category="Session",evidence=cookie[:240],cwe="CWE-1004",status_code=response.status_code)
-        if "samesite" not in lower: _add_finding(db,scan,"Info","Cookie missing SameSite attribute","A response cookie was observed without an explicit SameSite attribute.","Set SameSite=Lax or Strict where compatible, or SameSite=None; Secure when cross-site use is required.",url,category="Session",evidence=cookie[:240],cwe="CWE-1275",status_code=response.status_code)
+        attributes = cookie_attributes(cookie)
+        evidence = cookie_evidence(attributes)
+        if scheme=="https" and "secure" not in attributes: _add_finding(db,scan,"Low","Cookie missing Secure attribute","A response cookie was observed without Secure.","Add Secure to cookies transported over HTTPS.",url,category="Session",evidence=evidence,cwe="CWE-614",status_code=response.status_code)
+        if "httponly" not in attributes: _add_finding(db,scan,"Low","Cookie missing HttpOnly attribute","A response cookie was observed without HttpOnly.","Add HttpOnly to session and authentication cookies when JavaScript access is unnecessary.",url,category="Session",evidence=evidence,cwe="CWE-1004",status_code=response.status_code)
+        if "samesite" not in attributes: _add_finding(db,scan,"Info","Cookie missing SameSite attribute","A response cookie was observed without an explicit SameSite attribute.","Set SameSite=Lax or Strict where compatible, or SameSite=None; Secure when cross-site use is required.",url,category="Session",evidence=evidence,cwe="CWE-1275",status_code=response.status_code)
     if re.search(r"(?i)(traceback|stack trace|exception at|sql syntax|fatal error:|undefined index:)",body): _add_finding(db,scan,"Medium","Verbose error disclosure observed","The page appears to expose diagnostic error text.","Disable verbose errors in production and return generic error pages.",url,category="Information Exposure",evidence="Diagnostic error marker detected",cwe="CWE-209",status_code=response.status_code)
     mixed=mixed_content_urls(url,body)
     if mixed: _add_finding(db,scan,"Medium","Mixed content references observed","An HTTPS page references one or more HTTP resources.","Serve all active and passive page resources over HTTPS.",url,category="Transport Security",evidence=", ".join(mixed[:3]),cwe="CWE-319",status_code=response.status_code)

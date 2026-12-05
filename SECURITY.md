@@ -13,4 +13,6 @@ Only assess targets explicitly authorized for the deployment. Report a suspected
 
 ## Open release checks
 
-User roles currently share one database and authorized asset space. Qualify this operating model before allowing users with distinct client access requirements. A production review must exercise request throttling, public HTTPS deployment, image OS advisories, and the target environment’s DNS, routing and egress enforcement. Conduct a separate tenant-isolation review before enabling multiple organizations.
+User roles currently share one database and authorized asset space. Qualify this operating model before allowing users with distinct client access requirements. A production review must exercise request throttling, public HTTPS deployment, triage of OS advisories without an assigned urgency, and the target environment’s DNS, routing and egress enforcement. Conduct a separate tenant-isolation review before enabling multiple organizations.
+
+Cookie findings now record only known attribute names. Browser reports and JSON also redact historical cookie evidence on read. Existing database rows and previously generated backups or exports may still hold historical values and require restricted access.

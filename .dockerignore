@@ -1,5 +1,7 @@
 **
 !Dockerfile
+!deploy/
+!deploy/Dockerfile.https
 !requirements.txt
 !app/
 !app/**

@@ -19,7 +19,10 @@ services:
       - /tmp
     restart: unless-stopped
   https:
-    image: caddy:2.11.9-alpine
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.https
+    image: ${VSCAN_HTTPS_IMAGE:-nexvary-vscan-https:local}
     depends_on:
       vscan:
         condition: service_healthy

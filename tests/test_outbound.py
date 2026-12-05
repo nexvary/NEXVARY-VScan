@@ -66,3 +66,22 @@ def test_get_pins_connection_and_preserves_http_and_tls_identity(monkeypatch):
     with pytest.raises(ValueError, match="outside authorized scope"):
         outbound.get(response.headers["location"], target, user_agent="VScan QA")
     assert len(requests) == 1
+
+
+def test_cookie_analysis_uses_flags_and_discards_all_cookie_values(monkeypatch):
+    from app import scanner
+
+    findings = []
+
+    def capture(db, scan, severity, title, detail, remediation, endpoint, **metadata):
+        if metadata.get("category") == "Session":
+            findings.append((title, metadata["evidence"]))
+
+    monkeypatch.setattr(scanner, "_add_finding", capture)
+    monkeypatch.setattr(scanner, "_add_surface", lambda *args, **kwargs: None)
+    response = httpx.Response(200, headers={
+        "set-cookie": "session=secure-httponly-samesite; Path=/qa-private-value",
+    })
+    scanner._analyze_response(None, None, "https://example.test", response, "")
+    assert len(findings) == 3
+    assert {evidence for _, evidence in findings} == {"Set-Cookie attributes: path"}

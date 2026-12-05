@@ -28,7 +28,7 @@ from .release_guard import assert_production_ready, release_guard
 from .risk_engine import SEVERITY_WEIGHT, risk_summary
 from .sarif_export import build_sarif
 from .scanner import AssessmentDenied, safe_scan
-from .security import hash_password, normalize_target, verify_password
+from .security import hash_password, normalize_target, verify_password, visible_finding_evidence
 
 RELEASE_STATUS = release_guard(
     production_mode=PRODUCTION_MODE,
@@ -45,7 +45,7 @@ app.add_middleware(SessionMiddleware,secret_key=SESSION_SECRET,https_only=SECURE
                    session_cookie="__Host-vscan-session" if SECURE_COOKIES else "session")
 app.mount("/static",StaticFiles(directory="app/static"),name="static")
 templates=Jinja2Templates(directory="app/templates")
-templates.env.globals.update(csrf_token=csrf_token, language=language, theme=theme, tr=translate)
+templates.env.globals.update(csrf_token=csrf_token, language=language, theme=theme, tr=translate, finding_evidence=visible_finding_evidence)
 DUMMY_PASSWORD_HASH = hash_password("dummy", salt="unknown-account")
 
 def ensure_admin():
@@ -308,7 +308,7 @@ def export(scan_id:int,db:Session=Depends(db_session),user:User=Depends(current_
     scan=db.get(ScanRequest,scan_id)
     if not scan: raise HTTPException(404,"Scan not found")
     context=_assessment_context(db,scan); previous=context["previous_scan"]
-    payload={"product":"NEXVARY VScan","version":VERSION,"stage":1750,"mode":"authorized-defensive","scan_id":scan.id,"status":scan.status,"target":{"name":scan.target.name,"url":scan.target.url,"owner":scan.target.owner,"verified":scan.target.verified},"approval":{"requested_by":scan.requested_by,"approved_by":scan.approved_by,"note":scan.approval_note},"metrics":{"security_score":scan.security_score,"pages_crawled":scan.pages_crawled,"requests_made":scan.requests_made,"duration_ms":scan.duration_ms},"risk_intelligence":context["risk"],"quality_intelligence":context["quality"],"remediation_queue":context["remediation_queue"],"asset_intelligence":context["asset_intelligence"],"technology_inventory":context["technology_inventory"],"trend":{"baseline_scan_id":previous.id if previous else None,"baseline_score":previous.security_score if previous else None,**context["trend"]},"findings":[{"severity":f.severity,"title":f.title,"category":f.category,"confidence":f.confidence,"confirmed":f.confirmed,"endpoint":f.endpoint,"detail":f.detail,"evidence":f.evidence,"remediation":f.remediation,"cwe":f.cwe,"owasp":f.owasp} for f in context["findings"]],"attack_surface":[{"category":i.category,"value":i.value,"source":i.source_endpoint,"method":i.method,"detail":i.detail} for i in context["surfaces"]]}
+    payload={"product":"NEXVARY VScan","version":VERSION,"stage":1750,"mode":"authorized-defensive","scan_id":scan.id,"status":scan.status,"target":{"name":scan.target.name,"url":scan.target.url,"owner":scan.target.owner,"verified":scan.target.verified},"approval":{"requested_by":scan.requested_by,"approved_by":scan.approved_by,"note":scan.approval_note},"metrics":{"security_score":scan.security_score,"pages_crawled":scan.pages_crawled,"requests_made":scan.requests_made,"duration_ms":scan.duration_ms},"risk_intelligence":context["risk"],"quality_intelligence":context["quality"],"remediation_queue":context["remediation_queue"],"asset_intelligence":context["asset_intelligence"],"technology_inventory":context["technology_inventory"],"trend":{"baseline_scan_id":previous.id if previous else None,"baseline_score":previous.security_score if previous else None,**context["trend"]},"findings":[{"severity":f.severity,"title":f.title,"category":f.category,"confidence":f.confidence,"confirmed":f.confirmed,"endpoint":f.endpoint,"detail":f.detail,"evidence":visible_finding_evidence(f),"remediation":f.remediation,"cwe":f.cwe,"owasp":f.owasp} for f in context["findings"]],"attack_surface":[{"category":i.category,"value":i.value,"source":i.source_endpoint,"method":i.method,"detail":i.detail} for i in context["surfaces"]]}
     return JSONResponse(payload,headers={"Content-Disposition":f'attachment; filename="nexvary-vscan-{scan.id}.json"'})
 
 @app.get("/scans/{scan_id}/export.sarif")

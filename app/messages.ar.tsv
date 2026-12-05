@@ -349,3 +349,65 @@ parameter	مَعلمة
 route-hint	مؤشر مسار
 source-map	خريطة المصدر
 admin.legacy_password_rotated	تدوير كلمة مرور المسؤول القديمة
+http security	أمن HTTP
+session	الجلسة
+cors	مشاركة الموارد بين المصادر
+information exposure	كشف المعلومات
+transport security	أمن النقل
+authentication	المصادقة
+scanner safety	سلامة التقييم
+content-security-policy header missing	ترويسة سياسة أمن المحتوى مفقودة
+x-content-type-options header missing	ترويسة X-Content-Type-Options مفقودة
+referrer-policy header missing	ترويسة سياسة المُحيل مفقودة
+permissions-policy header missing	ترويسة سياسة الأذونات مفقودة
+hsts header missing	ترويسة HSTS مفقودة
+the response did not include content-security-policy.	لم تتضمن الاستجابة ترويسة Content-Security-Policy.
+the response did not include x-content-type-options.	لم تتضمن الاستجابة ترويسة X-Content-Type-Options.
+the response did not include referrer-policy.	لم تتضمن الاستجابة ترويسة Referrer-Policy.
+the response did not include permissions-policy.	لم تتضمن الاستجابة ترويسة Permissions-Policy.
+the response did not include strict-transport-security.	لم تتضمن الاستجابة ترويسة Strict-Transport-Security.
+add a restrictive csp tailored to the application.	أضف سياسة أمن محتوى مقيّدة تناسب التطبيق.
+set x-content-type-options: nosniff.	اضبط X-Content-Type-Options على nosniff.
+set a suitable referrer-policy.	اضبط سياسة مُحيل مناسبة.
+define an explicit permissions-policy for browser capabilities used by the application.	حدّد سياسة أذونات صريحة لإمكانات المتصفح التي يستخدمها التطبيق.
+enable hsts after confirming https-only operation.	فعّل HSTS بعد التأكد من أن التشغيل يقتصر على HTTPS.
+csp contains permissive script directives	سياسة أمن المحتوى تسمح بتوجيهات نصية متساهلة
+the observed content-security-policy contains unsafe-inline and/or unsafe-eval.	تتضمن سياسة أمن المحتوى المرصودة unsafe-inline أو unsafe-eval أو كليهما.
+remove unsafe directives where practical and prefer nonces or hashes.	أزل التوجيهات غير الآمنة حيثما أمكن واستخدم القيم أحادية الاستخدام أو التجزئات.
+framing protection not observed	لم تُرصَد حماية من التضمين داخل الإطارات
+neither x-frame-options nor csp frame-ancestors was observed.	لم تُرصَد ترويسة X-Frame-Options أو قاعدة frame-ancestors في سياسة أمن المحتوى.
+define frame-ancestors in csp or x-frame-options where framing is not required.	حدّد frame-ancestors في سياسة أمن المحتوى أو استخدم X-Frame-Options عند عدم الحاجة إلى التضمين.
+wildcard cors policy observed	رُصدت سياسة CORS تسمح بأي مصدر
+the response advertises a wildcard access-control-allow-origin policy.	تعلن الاستجابة أن Access-Control-Allow-Origin يسمح بأي مصدر.
+restrict allowed origins to trusted application origins where cross-origin access is required.	اقصر المصادر المسموح بها على مصادر التطبيقات الموثوقة عند الحاجة إلى الوصول بين المصادر.
+cookie missing secure attribute	ملف تعريف ارتباط يفتقد السمة Secure
+cookie missing httponly attribute	ملف تعريف ارتباط يفتقد السمة HttpOnly
+cookie missing samesite attribute	ملف تعريف ارتباط يفتقد السمة SameSite
+a response cookie was observed without secure.	رُصد ملف تعريف ارتباط دون السمة Secure.
+a response cookie was observed without httponly.	رُصد ملف تعريف ارتباط دون السمة HttpOnly.
+a response cookie was observed without an explicit samesite attribute.	رُصد ملف تعريف ارتباط دون تعيين السمة SameSite صراحةً.
+add secure to cookies transported over https.	أضف Secure إلى ملفات تعريف الارتباط المنقولة عبر HTTPS.
+add httponly to session and authentication cookies when javascript access is unnecessary.	أضف HttpOnly إلى ملفات تعريف ارتباط الجلسة والمصادقة عندما لا يلزم وصول JavaScript إليها.
+set samesite=lax or strict where compatible, or samesite=none; secure when cross-site use is required.	استخدم SameSite=Lax أو Strict حيث يتوافق ذلك مع التطبيق. استخدم SameSite=None مع Secure عند الحاجة إلى الاستخدام عبر المواقع.
+verbose error disclosure observed	رُصد كشف لتفاصيل الأخطاء
+the page appears to expose diagnostic error text.	يبدو أن الصفحة تعرض نصًا تشخيصيًا عن خطأ.
+disable verbose errors in production and return generic error pages.	عطّل تفاصيل الأعطال في الإنتاج واعرض صفحات أخطاء عامة.
+mixed content references observed	رُصدت مراجع إلى محتوى مختلط
+an https page references one or more http resources.	تشير صفحة HTTPS إلى مورد HTTP واحد أو أكثر.
+serve all active and passive page resources over https.	قدّم جميع موارد الصفحة عبر HTTPS.
+password form uses get	نموذج كلمة المرور يستخدم GET
+a form containing a password input submits with get, which can expose credentials in urls and logs.	يرسل نموذج كلمة المرور البيانات عبر GET، مما قد يكشف بيانات الاعتماد في العناوين والسجلات.
+use post over https for credential submission.	استخدم POST عبر HTTPS لإرسال بيانات الاعتماد.
+password form submits over plaintext http	نموذج كلمة المرور يرسل البيانات عبر HTTP غير المشفر
+a password-bearing form action is not https.	عنوان إرسال نموذج كلمة المرور لا يستخدم HTTPS.
+submit credentials only to https endpoints and redirect http to https.	أرسل بيانات الاعتماد إلى نقاط HTTPS فقط وأعد توجيه HTTP إلى HTTPS.
+potential client-side secret indicator	مؤشر محتمل على سر في جهة العميل
+review the source, rotate exposed credentials if confirmed, and move secrets to server-side storage.	راجع المصدر. إذا تأكد الكشف، فدوّر بيانات الاعتماد المكشوفة وانقل الأسرار إلى التخزين على الخادم.
+assessment blocked by network scope guard	أوقفت حماية نطاق الشبكة التقييم
+the approved target did not resolve to an allowed address.	لم يُحل النطاق المعتمد إلى عنوان مسموح به.
+confirm target dns and approved scope before retrying.	تحقق من DNS للهدف ومن النطاق المعتمد قبل إعادة المحاولة.
+endpoint fetch failed	تعذر جلب نقطة النهاية
+confirm target availability and network path.	تحقق من توفر الهدف ومسار الشبكة.
+cross-scope redirect observed	رُصدت إعادة توجيه خارج النطاق
+a redirect points outside the approved origin or path and was not followed.	تشير إعادة التوجيه إلى وجهة خارج المصدر أو المسار المعتمد ولذلك لم تُتبع.
+review whether the external redirect is expected.	تحقق مما إذا كانت إعادة التوجيه الخارجية متوقعة.
